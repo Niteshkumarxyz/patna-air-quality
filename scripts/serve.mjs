@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
-import { readFile, realpath } from 'node:fs/promises';
-import { extname, isAbsolute, join, relative } from 'node:path';
+import { lstat, readFile, realpath } from 'node:fs/promises';
+import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const site = fileURLToPath(new URL('../site/', import.meta.url));
@@ -12,6 +12,7 @@ const types = new Map([
 ]);
 
 export function previewServer(root = site) {
+  const directory = resolve(root);
   return createServer(async (request, response) => {
     if (!['GET', 'HEAD'].includes(request.method)) {
       response.writeHead(405, { Allow: 'GET, HEAD' }).end();
@@ -25,8 +26,13 @@ export function previewServer(root = site) {
         response.writeHead(404).end();
         return;
       }
-      const file = await realpath(join(root, name));
-      const local = relative(await realpath(root), file);
+      // Check the root itself before resolving links inside it.
+      if (!(await lstat(directory)).isDirectory()) {
+        response.writeHead(404).end();
+        return;
+      }
+      const file = await realpath(join(directory, name));
+      const local = relative(await realpath(directory), file);
       if (local.startsWith('..') || isAbsolute(local)) {
         response.writeHead(404).end();
         return;
