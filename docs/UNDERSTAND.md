@@ -51,7 +51,7 @@ Use the latest model timestamp at or before now. Keep its time separate from the
 
 ## Indian National AQI scale
 
-Sources are CPCB's [About National Air Quality Index](https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf) for the bands and [How is AQI calculated?](https://www.cpcb.nic.in/displaypdf.php?id=bmF0aW9uYWwtYWlyLXF1YWxpdHktaW5kZXgvSG93X0FRSV9DYWxjdWxhdGVkLnBkZg%3D%3D) for averaging, coverage and aggregation. The two PM columns are **24-hour means in μg/m³**. Hindi labels are drafts for review.
+Sources are CPCB's [About National Air Quality Index](https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf) for the bands and [How is AQI calculated?](https://airquality.cpcb.gov.in/ccr_docs/How_AQI_Calculated.pdf) for averaging, coverage and aggregation. The two PM columns are **24-hour means in μg/m³**. Hindi labels are drafts for review.
 
 | Category | हिन्दी | AQI | PM2.5 | PM10 |
 | --- | --- | ---: | ---: | ---: |
@@ -62,7 +62,7 @@ Sources are CPCB's [About National Air Quality Index](https://airquality.cpcb.go
 | Very Poor | बहुत खराब | 301–400 | 121–250 | 351–430 |
 | Severe | गंभीर | 401–500 | >250 | >430 |
 
-CPCB prints the last thresholds as 250+ and 430+. The preceding row includes 250 and 430, so the first whole values in Severe here are 251 and 431. CPCB uses the highest pollutant sub-index and requires at least 16 hours of data per sub-index. An official overall AQI needs at least three pollutants including one of these two PM measures. **Two modelled pollutants cannot meet that rule.** Other pollutants, such as ozone, could drive a higher official index. Link to [CPCB station data](https://airquality.cpcb.gov.in/AQI_All_India/) beside the disclosure.
+CPCB prints the last thresholds as 250+ and 430+. The preceding row includes 250 and 430, so the first whole values in Severe here are 251 and 431. CPCB uses the highest pollutant sub-index and requires at least 16 hours of data per sub-index. An official overall AQI needs at least three pollutants including one of these two PM measures. **Two modelled pollutants cannot meet that rule.** Other pollutants, such as ozone, could drive a higher official index. Link to [CPCB station data](https://airquality.cpcb.gov.in/AQI_India/) beside the disclosure.
 
 ### Proposed calculation for this dashboard
 
@@ -73,7 +73,7 @@ CPCB prints the last thresholds as 250+ and 430+. The preceding row includes 250
 
 ## Advice and risk communication
 
-Summarised from the [Ministry of Health and Family Welfare / NCDC air pollution advisory, AQI protective measures table, pp. 6–7](https://ncdc.mohfw.gov.in/wp-content/uploads/2025/11/Ministrys-DO-dated-01.11.2025.pdf#page=10). Higher-risk groups include children, older adults, pregnant people and people with heart or lung conditions. Outdoor workers may face prolonged exposure.
+Summarised from the [Ministry of Health and Family Welfare / NCDC air pollution advisory, AQI protective measures table, pp. 6–7](https://ncdc.mohfw.gov.in/uploads/pdf/Enclosure%201.%20DO%20letter%20from%20Secretary%2C%20DoHFW%20to%20CS_AP%20Advisory_2025.pdf#page=10). Higher-risk groups include children, older adults, pregnant people and people with heart or lung conditions. Outdoor workers may face prolonged exposure.
 
 | Category | General guidance | Higher-risk groups |
 | --- | --- | --- |
