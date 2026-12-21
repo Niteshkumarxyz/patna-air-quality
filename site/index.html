@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Patna air quality</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="wind" viewBox="0 0 32 32">
+      <path d="M3 11h14a4 4 0 1 0-4-4M1 16h25a4 4 0 1 0-4-4M5 21h13a4 4 0 1 1-4 4"/>
+    </symbol>
+    <symbol id="heart" viewBox="0 0 24 24">
+      <path d="M12 21 3 12C-2 6 6 0 12 6c6-6 14 0 9 6zM3 12h5l2-3 3 6 2-3h6"/>
+    </symbol>
+    <symbol id="clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>
+    </symbol>
+    <symbol id="leaf" viewBox="0 0 24 24">
+      <path d="M5 18C-1 5 14 6 21 2c0 12-3 21-16 16Zm-3 4 13-12"/>
+    </symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <h1><svg aria-hidden="true"><use href="#wind"/></svg><span data-text="title">Patna air quality</span></h1>
+      <div class="switch" role="group" id="language">
+        <button lang="en" aria-pressed="true">English</button>
+        <button lang="hi" aria-pressed="false">हिन्दी</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="notice" id="notice">
+      <div role="status" id="status">Loading… · लोड हो रहा है…</div>
+      <button id="retry" hidden data-text="retry"></button>
+    </div>
+    <div id="dashboard" hidden>
+      <div class="panels">
+        <section class="card current" aria-labelledby="when">
+          <div class="scene">
+            <svg class="river" viewBox="0 0 460 270" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="dome">
+                  <stop stop-color="#d8845e"/><stop offset="1" stop-color="#f4b881"/>
+                </linearGradient>
+                <linearGradient id="water" x2="0" y2="1">
+                  <stop stop-color="#f8bd8e"/><stop offset="1" stop-color="#fbe0c4"/>
+                </linearGradient>
+                <g id="bird" fill="none" stroke="#9a543c" stroke-width="1.7" stroke-linecap="round">
+                  <path d="M0 0q6-2 10 4 3-7 9-8"/>
+                </g>
+                <g id="tower" fill="none" stroke="#b77055">
+                  <path d="M-56 0 0-64 56 0M-45 0 0-64 45 0M-34 0 0-64 34 0M-23 0 0-64 23 0M-12 0 0-64 12 0" stroke-width=".85"/>
+                  <path d="M-5 17 0-71 5 17" stroke-width="3"/>
+                </g>
+              </defs>
+              <circle cx="339" cy="111" r="59" fill="#ffa258"/>
+              <path fill="#fff2de" opacity=".7" d="M367 83q19-6 25-5 13-20 36-5 15-2 21 10zM220 116q10-7 25-6 26-23 44 1l36 5z"/>
+              <use href="#bird" x="220" y="60"/><use href="#bird" x="188" y="45"/>
+              <use href="#bird" x="253" y="43"/>
+              <path fill="#efaf83" d="M64 193v-26h28v-11h13v13h29v-24h17v19h36v-30h12v35h25v-9h17v-12h11v22h24v-9h9v-7h14v9h22v-11h23v8h15v-20h17v11h26v-10h15v15h35v-9h15v46z"/>
+              <path fill="url(#water)" d="M0 183h460v87H0z"/>
+              <path stroke="#fff1cf" stroke-width="3" stroke-linecap="round" d="M295 192h97m-78 6h46m-31 8h48m-70 5h40m-15 9h22m-53 9h39m-10 12h20m-97 12h74m62-51h30m-30 26h69m-54 25h22"/>
+              <use href="#tower" x="296" y="167"/><use href="#tower" x="413" y="167"/>
+              <path fill="#ac634d" d="M207 165h253v5H207zM290 170h12v15h-12zm117 0h12v15h-12z"/>
+              <path fill="#b87051" d="M56 187q9-106 84-106t84 106z"/>
+              <path fill="url(#dome)" d="M80 184Q83 85 140 85q68 0 81 99z"/>
+              <path fill="none" stroke="#9c523c" stroke-width="6" d="M64 133q68-5 122-38M105 182q73-15 103-59"/>
+              <path fill="none" stroke="#ffca91" stroke-width="3" d="M64 129q68-5 122-38M105 178q73-15 103-59"/>
+              <path fill="#914a38" d="M120 81v-9h40v9h8v6h-56v-6zM166 184v-13a7 7 0 0 1 14 0v13zM69 184v-14q4-10 9 0v14z"/>
+              <path stroke="#9e533e" stroke-width="2" d="M140 50v23"/>
+              <path fill="#bd5333" d="M141 50l18 5-18 5z"/>
+              <path fill="#95513c" d="M0 204v-44q8-22 27-8 12-27 30 0 6 14 0 26h160q8-19 20-12 18-16 26 14h13v10H0z"/>
+              <path fill="#db865d" d="M0 190h271v7h-22v6h-29v6h-42v6h-45v6H0z"/>
+              <path stroke="#99513e" stroke-width="3" d="M0 198h249M0 205h220M0 212h178M0 219h135"/>
+              <path stroke="#cc8866" stroke-width="2" d="M64 228h69m22-6h45m-99 16h99m-37 9h50m-36 12h106m50-17h94"/>
+              <path fill="#743e32" d="M310 221q41 6 80-1l-13 10h-55zM331 221v-9q10-12 29-2l6 12z"/>
+              <path stroke="#743e32" stroke-width="2" d="M376 222l17 14"/>
+            </svg>
+            <div class="time"><h2 id="when"></h2><time id="model"></time></div>
+            <p class="eyebrow" data-text="estimate"></p>
+            <div class="reading"><strong id="score"></strong><span class="badge" id="category"></span></div>
+            <dl id="particles">
+              <div><dt>PM2.5</dt><dd><strong id="fine"></strong> μg/m³</dd></div>
+              <div><dt>PM10</dt><dd><strong id="coarse"></strong> μg/m³</dd></div>
+            </dl>
+          </div>
+          <ol id="scale"></ol>
+        </section>
+        <section class="card inset health">
+          <h2><svg aria-hidden="true"><use href="#heart"/></svg><span data-text="guidance"></span></h2>
+          <div id="advice"></div>
+          <p class="small" data-text="risk"></p>
+          <a class="small" data-text="advisory" href="https://ncdc.mohfw.gov.in/uploads/pdf/Enclosure%201.%20DO%20letter%20from%20Secretary%2C%20DoHFW%20to%20CS_AP%20Advisory_2025.pdf#page=10"></a>
+        </section>
+      </div>
+      <div class="download small">
+        <svg aria-hidden="true"><use href="#clock"/></svg>
+        <span id="downloaded"></span>
+      </div>
+    </div>
+    <aside class="disclosure small">
+      <p><span data-text="disclosure"></span> <a href="https://airquality.cpcb.gov.in/AQI_All_India/" data-text="official"></a></p>
+      <p id="credits"></p>
+    </aside>
+    <div id="outlook" hidden>
+      <div class="panels">
+        <section class="card inset forecast">
+          <div class="bar">
+            <h2 data-text="next"></h2>
+            <div class="switch" role="group" id="metric">
+              <button data-key="pm2_5" aria-pressed="true">PM2.5</button>
+              <button data-key="pm10" aria-pressed="false">PM10</button>
+              <button data-key="aqi" aria-pressed="false">AQI</button>
+            </div>
+          </div>
+          <p id="coverage" class="small"></p>
+          <div id="chart" hidden>
+            <output for="hour" id="selected"></output>
+            <div class="plot">
+              <svg id="graph" aria-hidden="true" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+              <input type="range" id="hour" min="0" max="47" value="0">
+            </div>
+            <div class="ticks small" id="ticks"></div>
+          </div>
+          <details id="hourly">
+            <summary data-text="table"></summary>
+            <table>
+              <caption class="small" data-text="caption"></caption>
+              <thead><tr>
+                <th scope="col" data-text="time"></th>
+                <th scope="col">PM2.5</th><th scope="col">PM10</th>
+                <th scope="col" data-text="aqi"></th>
+              </tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </details>
+        </section>
+        <section class="card inset lower">
+          <h2><svg aria-hidden="true"><use href="#leaf"/></svg><span data-text="lower"></span></h2>
+          <div id="choices"></div>
+          <p class="small" data-text="compare"></p>
+        </section>
+      </div>
+    </div>
+    <footer class="small">
+      <h2 data-text="method"></h2>
+      <p data-text="calculation"></p>
+      <p data-text="limitations"></p>
+      <a href="https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf" data-text="bands"></a> ·
+      <a href="https://www.cpcb.nic.in/displaypdf.php?id=bmF0aW9uYWwtYWlyLXF1YWxpdHktaW5kZXgvSG93X0FRSV9DYWxjdWxhdGVkLnBkZg%3D%3D" data-text="cpcb"></a>
+    </footer>
+  </main>
+</body>
+</html>
