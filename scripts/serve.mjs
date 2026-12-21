@@ -9,6 +9,9 @@ const types = new Map([
   ['.js', 'text/javascript'],
   ['.css', 'text/css'],
   ['.json', 'application/json'],
+  ['.webmanifest', 'application/manifest+json'],
+  ['.svg', 'image/svg+xml'],
+  ['.png', 'image/png'],
 ]);
 
 export function previewServer(root = site) {
@@ -39,7 +42,7 @@ export function previewServer(root = site) {
       }
       const content = await readFile(file);
       response.writeHead(200, {
-        'Content-Type': type + '; charset=utf-8',
+        'Content-Type': type === 'image/png' ? type : type + '; charset=utf-8',
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       });

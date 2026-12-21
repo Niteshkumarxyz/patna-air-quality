@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <title>Patna Air Quality Dashboard</title>
+  <defs>
+    <linearGradient id="sky" x2=".85" y2="1">
+      <stop stop-color="#fffbf2"/><stop offset="1" stop-color="#ffd4a3"/>
+    </linearGradient>
+    <linearGradient id="dome">
+      <stop stop-color="#b85339"/><stop offset="1" stop-color="#ffb260"/>
+    </linearGradient>
+    <g id="bridge" fill="none" stroke="#97563d">
+      <path d="M-97 0 0-103 97 0M-77 0 0-103 77 0M-57 0 0-103 57 0M-37 0 0-103 37 0M-17 0 0-103 17 0" stroke-width="2"/>
+      <path d="M-7 31 0-117 7 31" stroke-width="6"/>
+    </g>
+    <path id="bird" d="M0 0q13-4 22 10 7-16 23-18" fill="none" stroke="#773e2d" stroke-width="4" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v630H0z"/>
+  <circle cx="966" cy="258" r="158" fill="#ff9850"/>
+  <path fill="#fff1d7" d="M1010 191q22-15 50-12 39-44 79-5 22-1 48 17zM686 247q32-18 72-14 51-61 105 2l48 12z"/>
+  <use href="#bird" x="686" y="119"/><use href="#bird" x="748" y="88"/><use href="#bird" x="777" y="147"/>
+  <g fill="#172d2d" font-family="Segoe UI, sans-serif">
+    <path fill="none" stroke="#00695f" stroke-width="5" stroke-linecap="round"
+      d="M84 87h21a7 7 0 1 0-7-7M80 97h42a7 7 0 1 0-7-7M87 107h23a7 7 0 1 1-7 7"/>
+    <text x="152" y="107" font-size="28" font-weight="700" letter-spacing="3" fill="#00695f">AIR QUALITY DASHBOARD</text>
+    <text x="72" y="271" font-size="164" font-weight="750" letter-spacing="-7">Patna</text>
+    <text x="82" y="337" font-size="35" font-weight="600" letter-spacing="-1">PM2.5 and PM10 AQI estimate</text>
+    <text x="84" y="387" font-size="26" fill="#505a54">Model forecast for the next 48 hours</text>
+  </g>
+  <path fill="#efaf83" d="M0 493v-49h31v16h19v-31h31v25h53v-11h44v26h45v-26h39v17h66v-35h34v26h22v-9h29v-14h15v22h24v-9h23v-9h39v19h48v-36h33v29h29v-22h36v18h29v-28h51v22h34v-53h52v37h43v-24h49v-17h43v15h35v-41h45v24h29v-15h38v-17h17v22h48v-30h29v12h76v143z"/>
+  <use href="#bridge" x="922" y="440"/><use href="#bridge" x="1124" y="440"/>
+  <path fill="#834532" d="M770 434h430v11H770zM911 445h22v43h-22zm202 0h22v43h-22z"/>
+  <path fill="#418b82" d="M0 478h1200v152H0z"/>
+  <path stroke="#ffda95" stroke-width="6" stroke-linecap="round" d="M907 493h147m-120 14h94m-48 16h58m-116 16h72m-39 22h44m-26 24h44m-108 24h73"/>
+  <g transform="translate(26 0)">
+    <path fill="url(#dome)" d="M535 471q18-190 172-190t172 190z"/>
+    <path fill="#ac4f37" d="M535 471q18-190 172-190-97 12-118 190z"/>
+    <path d="M548 396q125-6 254-93M615 464q142-27 226-117" stroke="#8f422f" stroke-width="13" fill="none"/>
+    <path d="M548 387q125-6 254-93M615 455q142-27 226-117" stroke="#ffcc80" stroke-width="6" fill="none"/>
+    <path fill="#753b2d" d="M665 270h84v10h10v9H655v-9h10zm84 198v-25a13 13 0 0 1 26 0v25zM704 220h5v50h-5z"/>
+    <path fill="#d8562e" d="M709 220l42 12-42 12z"/>
+  </g>
+  <path fill="#155651" d="M362 487q33-56 66-23 21-67 61-34 29-43 54 5l23 28h309q20-40 44 0h19v24z"/>
+  <path fill="#103f40" d="M372 478h538v16h-36v12h-42v12h-65v12H370z"/>
+  <path fill="#f2a663" d="M390 494h484v5H390zm0 12h442v5H390zm0 12h377v5H390z"/>
+  <path fill="#16655f" d="M0 469q263-4 452 48t748 31v82H0z"/>
+  <path stroke="#76b5a3" stroke-width="4" stroke-linecap="round" d="M20 493h156m8 18h99m-172 15h80m104 14h117m-53 23h131m95 18h232m27 24h79m107-28h151M482 601h59"/>
+  <path fill="#102f30" d="M159 554q111 23 229-2l-36 29H200zM213 564v-18q22-40 83-12l22 30z"/>
+  <path d="M361 556l60 37" stroke="#102f30" stroke-width="7"/>
+</svg>
