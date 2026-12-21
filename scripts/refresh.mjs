@@ -22,6 +22,7 @@ export async function refresh({
   request = fetch,
   clock = Date.now,
   timeout = 20000,
+  write = writeFile,
   replace = rename,
 } = {}) {
   const response = await request(endpoint, {
@@ -36,7 +37,7 @@ export async function refresh({
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, JSON.stringify(snapshot, null, 2) + '\n', { flag: 'wx' });
+    await write(temporary, JSON.stringify(snapshot, null, 2) + '\n', { flag: 'wx' });
     await replace(temporary, path);
   } catch (error) {
     await rm(temporary, { force: true });

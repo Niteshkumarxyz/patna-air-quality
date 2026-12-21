@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { refresh } from '../scripts/refresh.mjs';
@@ -15,9 +15,12 @@ async function setup(t) {
   await refresh(options);
   const original = await readFile(path);
   const { mtimeMs } = await stat(path);
-  async function checkFailure(overrides) {
-    await assert.rejects(refresh({ ...options, ...overrides }));
-    assert.deepEqual(await readFile(path), original);
+  async function checkFailure(overrides, expected) {
+    const attempt = { ...options, clock: () => (now + 1) * 1000, ...overrides };
+    await assert.rejects(refresh(attempt), expected);
+    const saved = await readFile(path);
+    assert.deepEqual(saved, original);
+    assert.equal(JSON.parse(saved).fetchedAt, fetchedAt);
     assert.equal((await stat(path)).mtimeMs, mtimeMs);
     assert.deepEqual(await readdir(directory), ['patna.json']);
   }
@@ -33,8 +36,7 @@ test('seed, validate on read, refuse a rollback, then replace with newer data', 
   assert.throws(() => validateSnapshot({ ...first, version: 2 }));
   assert.throws(() => validateSnapshot({ ...first, sources: {} }));
   assert.throws(() => validateSnapshot({ ...first, fetchedAt: 'invalid' }));
-  await checkFailure({ clock: () => (now - 1) * 1000 });
-  await checkFailure({ replace: async () => { throw new Error('rename failed'); } });
+  await checkFailure({ clock: () => (now - 1) * 1000 }, /older download/);
   const result = await refresh({
     ...options,
     clock: () => (now + 1) * 1000,
@@ -49,12 +51,21 @@ test('seed, validate on read, refuse a rollback, then replace with newer data', 
   assert.deepEqual(JSON.parse(await readFile(options.path)), result);
 });
 
-test('HTTP, JSON and timeout failures preserve bytes and timestamps', async t => {
+for (const status of [429, 500]) {
+  test(`HTTP ${status} preserves the saved file and timestamps`, async t => {
+    const { checkFailure } = await setup(t);
+    await checkFailure({ request: async () => Response.json(responseData(), { status }) },
+      { message: `Open-Meteo HTTP ${status}` });
+  });
+}
+
+test('invalid JSON preserves the saved file and timestamps', async t => {
   const { checkFailure } = await setup(t);
-  for (const status of [429, 500]) {
-    await checkFailure({ request: async () => Response.json(responseData(), { status }) });
-  }
-  await checkFailure({ request: async () => new Response('{') });
+  await checkFailure({ request: async () => new Response('{') }, SyntaxError);
+});
+
+test('timeout aborts the request and preserves the saved file and timestamps', async t => {
+  const { checkFailure } = await setup(t);
   await checkFailure({
     timeout: 5,
     request: (_, { signal }) => new Promise((resolve, reject) => {
@@ -64,29 +75,67 @@ test('HTTP, JSON and timeout failures preserve bytes and timestamps', async t =>
         reject(signal.reason);
       });
     }),
-  });
+  }, { name: 'TimeoutError' });
 });
 
-test('malformed or misplaced data never replace the saved forecast', async t => {
+test('partial write failure removes the temporary file and preserves the old download', async t => {
   const { checkFailure } = await setup(t);
-  for (const damage of [
-    data => { data.timezone = 'IST'; },
-    data => { data.utc_offset_seconds = 19800; },
-    data => { data.latitude = 28; },
-    data => { data.longitude = null; },
-    data => { data.hourly_units.pm10 = 'ppm'; },
-    data => { data.hourly_units.time = 'iso8601'; },
-    data => { data.hourly.pm2_5.pop(); },
-    data => { for (const values of Object.values(data.hourly)) values.pop(); },
-    data => { data.hourly.pm10[4] = null; },
-    data => { data.hourly.pm2_5[8] = -1; },
-    data => { data.hourly.pm10[15] = Infinity; },
-    data => { data.hourly.time[8] += 60; },
-    data => { data.hourly.time[3] = data.hourly.time[2]; },
-    data => { data.hourly.time = data.hourly.time.map(time => time - 86400); },
-  ]) {
+  await checkFailure({
+    write: async (path, content, options) => {
+      await writeFile(path, content.slice(0, 32), options);
+      throw new Error('disk full');
+    },
+  }, /disk full/);
+});
+
+test('rename failure removes the temporary file and preserves the old download', async t => {
+  const { checkFailure } = await setup(t);
+  await checkFailure({ replace: async () => { throw new Error('rename failed'); } }, /rename failed/);
+});
+
+for (const [problem, damage, expected] of [
+  ['wrong timezone', data => { data.timezone = 'IST'; }, /timezone/],
+  ['wrong UTC offset', data => { data.utc_offset_seconds = 19800; }, /timezone/],
+  ['wrong latitude', data => { data.latitude = 28; }, /outside Patna/],
+  ['wrong longitude', data => { data.longitude = 80; }, /outside Patna/],
+  ['missing longitude', data => { data.longitude = null; }, /outside Patna/],
+  ['wrong time unit', data => { data.hourly_units.time = 'iso8601'; }, /units/],
+  ['mismatched arrays', data => { data.hourly.pm2_5.pop(); }, /Incomplete series/],
+  ['truncated response', data => {
+    for (const values of Object.values(data.hourly)) values.pop();
+  }, /Incomplete series/],
+  ['misaligned time', data => { data.hourly.time[8] += 60; }, /row 8/],
+  ['missing hour', data => {
+    data.hourly.time = data.hourly.time.map((time, i) => i < 40 ? time : time + 3600);
+  }, /row 40/],
+  ['duplicate hour', data => { data.hourly.time[3] = data.hourly.time[2]; }, /row 3/],
+  ['previous day', data => {
+    data.hourly.time = data.hourly.time.map(time => time - 86400);
+  }, /row 0/],
+]) {
+  test(`${problem} preserves the saved file and timestamps`, async t => {
+    const { checkFailure } = await setup(t);
     const data = responseData();
     damage(data);
-    await checkFailure({ request: async () => ({ ok: true, json: async () => data }) });
+    await checkFailure({ request: async () => Response.json(data) }, expected);
+  });
+}
+
+for (const key of ['pm2_5', 'pm10']) {
+  test(`wrong ${key} units preserve the saved file and timestamps`, async t => {
+    const { checkFailure } = await setup(t);
+    const data = responseData();
+    data.hourly_units[key] = 'ppm';
+    await checkFailure({ request: async () => Response.json(data) }, /units/);
+  });
+
+  for (const value of [null, -1, Infinity, NaN]) {
+    test(`${key} of ${value} preserves the saved file and timestamps`, async t => {
+      const { checkFailure } = await setup(t);
+      const data = responseData();
+      data.hourly[key][15] = value;
+      // Bypass JSON serialization so non-finite numbers do not become null.
+      await checkFailure({ request: async () => ({ ok: true, json: async () => data }) }, /row 15/);
+    });
   }
-});
+}
