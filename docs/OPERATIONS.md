@@ -1,7 +1,8 @@
 # Operating the Patna dashboard
 
-Version 1.0.0 runs locally. **Refreshes are manual. GitHub Pages and scheduled
-updates are planned for stages 7 and 8.** There is no deployment workflow yet.
+The [public dashboard](https://niteshkumarxyz.github.io/patna-air-quality/)
+serves the forecast committed to `main`. **Refreshes are manual.** Publishing
+the same revision again preserves its original download time.
 
 Use a recent Node 24 (24.2 or later in the 24.x line) from the repository root.
 The commands work in PowerShell and in macOS and Linux terminals.
@@ -90,24 +91,41 @@ path or server problem and use Retry. An open tab rejects a file older than
 its in-memory copy. After a deliberate rollback, reload the page and verify
 the actual download date and any warnings.
 
-## Stage 7 ship plan
+## Publish to GitHub Pages
 
-The [publication plan](../PLAN.md#publication-and-maintenance) starts with a
-manual GitHub Pages deployment of a validated revision from trusted `main`.
-Choose GitHub Actions as the Pages source. Test pull requests read-only. Run
-the offline suite and file checks before uploading only `site/` as the Pages
-artifact. Verify relative paths at the project URL on desktop and mobile.
+1. In the repository's **Settings → Pages → Build and deployment**, select
+   **GitHub Actions** as the source. See [GitHub's Pages workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+2. Check the saved file and run `node --test` before pushing to `main`.
+   To publish a manual refresh, review and commit `site/data/patna.json`
+   first. Each push to `main` starts [Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml).
+   To republish, select **Run workflow**, choose `main` and start the run.
+   Selecting another branch skips deployment.
+3. Check the run's commit and both jobs. The [workflow](../.github/workflows/pages.yml)
+   runs `node --test` on Node 24 with `contents: read`. After success, the
+   deploy job checks out the same commit, configures Pages, uploads only
+   `site/` and deploys to the `github-pages` environment. Only this job gets
+   `pages: write` and `id-token: write`. The `pages` concurrency group lets an
+   active deployment finish. Neither job downloads new forecast data.
+4. Open [the project URL](https://niteshkumarxyz.github.io/patna-air-quality/)
+   on mobile and desktop. Verify both languages and check that the stylesheet,
+   JavaScript modules and [saved JSON](https://niteshkumarxyz.github.io/patna-air-quality/data/patna.json)
+   load under `/patna-air-quality/`. Compare the served `fetchedAt` with the
+   deployed commit and check the IST display and any stale warnings. Record
+   the working commit and download time for recovery.
 
-Use pinned official actions, Node 24, temporary GitHub credentials and
-read-only contents by default. Grant `pages: write` and `id-token: write` only
-to the deployment job. Serialize production runs with a shared concurrency group.
+### Retry or roll back
 
-**Planned rollback.** Record the last working revision and download time.
-If deployment fails, check the active site and retry the validated revision.
-If a bad release reached visitors, restore the last good version through a
-reviewed revert on `main` and run the manual deployment again. Recheck the
-served JSON, both languages and any stale warnings. Preserve the original
-data times and avoid rewriting history.
+If the first run fails at **Configure Pages**, check the source setting above
+and run the workflow on `main` again. For other failures, inspect the failing
+step and check which version is still public. Correct test or data failures
+before pushing. For a temporary deployment error, retry from verified `main`.
+
+If a bad change is live, identify the offending commit and the last working
+revision. Rehearse the revert in a disposable checkout with `git revert --no-commit`
+followed by the offending commit ID. Inspect `git diff --cached`, run the tests
+and saved-file checks, and preview both languages. Apply the reviewed revert
+on `main`, commit and push normally. Repeat the public checks above. Preserve
+the original data timestamps and never force-push.
 
 ## Stage 8 automation plan
 

@@ -1,9 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Added [GitHub Pages publishing](docs/OPERATIONS.md#publish-to-github-pages)
+  for the [Patna dashboard](https://niteshkumarxyz.github.io/patna-air-quality/).
+  Pushes to `main` and manual runs on `main` publish only `site/` after the
+  Node 24 tests pass. Forecast refresh remains manual.
+- Added offline checks for workflow triggers, permissions, pinned actions
+  and the upload directory.
+
 ## 1.0.0 — 2026-12-21
 
 First local version of the [Patna Air Quality Dashboard](README.md).
-Data refresh is manual. GitHub Pages and scheduled refreshes are [planned](docs/OPERATIONS.md#stage-7-ship-plan).
+This version used manual data refreshes and a local preview.
 
 ### Stage 3 build record
 
