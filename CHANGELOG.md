@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-21
 
 - Added social previews, a canonical URL, local icons and a web app manifest.
 - Reduced layout shifts during loading and added compression to the local
