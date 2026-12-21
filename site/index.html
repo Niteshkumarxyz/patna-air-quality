@@ -26,6 +26,10 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="manifest" href="./site.webmanifest">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="modulepreload" href="./js/aqi.js">
+  <link rel="modulepreload" href="./js/forecast.js">
+  <link rel="modulepreload" href="./js/labels.js">
+  <link rel="modulepreload" href="./js/snapshot.js">
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
@@ -122,7 +126,7 @@
         <span id="downloaded"></span>
       </div>
     </div>
-    <aside class="disclosure small">
+    <aside class="disclosure small" id="disclosure" hidden>
       <p><span data-text="disclosure"></span> <a href="https://airquality.cpcb.gov.in/ccr/all-india-aqi-portal" data-text="official"></a></p>
       <p id="credits"></p>
     </aside>
@@ -166,7 +170,7 @@
         </section>
       </div>
     </div>
-    <footer class="small">
+    <footer class="small" id="method" hidden>
       <h2 data-text="method"></h2>
       <p data-text="calculation"></p>
       <p data-text="limitations"></p>

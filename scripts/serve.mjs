@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const site = fileURLToPath(new URL('../site/', import.meta.url));
 const types = new Map([
@@ -41,12 +42,16 @@ export function previewServer(root = site) {
         return;
       }
       const content = await readFile(file);
+      const encodings = request.headers['accept-encoding']?.split(',').map(value => value.trim());
+      const gzip = type !== 'image/png' && content.length >= 1024 && encodings?.includes('gzip');
       response.writeHead(200, {
         'Content-Type': type === 'image/png' ? type : type + '; charset=utf-8',
-        'Cache-Control': 'no-store',
+        'Cache-Control': 'no-cache',
+        'Vary': 'Accept-Encoding',
+        ...(gzip && { 'Content-Encoding': 'gzip' }),
         'X-Content-Type-Options': 'nosniff',
       });
-      response.end(content);
+      response.end(gzip ? gzipSync(content) : content);
     } catch {
       response.writeHead(404).end();
     }

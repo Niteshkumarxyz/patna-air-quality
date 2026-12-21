@@ -22,6 +22,15 @@ test('preview serves only static files under the site directory', async t => {
   await once(server, 'listening');
   const url = `http://127.0.0.1:${server.address().port}/`;
   assert.equal(await (await fetch(url)).text(), 'preview');
+  const script = 'export const sample = 1;\n'.repeat(64);
+  await writeFile(join(site, 'sample.js'), script);
+  for (const encoding of ['gzip', 'identity', 'gzip;q=0']) {
+    const response = await fetch(url + 'sample.js', { headers: { 'Accept-Encoding': encoding } });
+    assert.equal(response.headers.get('content-encoding'), encoding === 'gzip' ? 'gzip' : null);
+    assert.equal(response.headers.get('vary'), 'Accept-Encoding');
+    assert.equal(response.headers.get('cache-control'), 'no-cache');
+    assert.equal(await response.text(), script);
+  }
   assert.equal((await fetch(url, { method: 'POST' })).status, 405);
   // Send the original request target without fetch normalizing dot segments.
   for (const path of [

@@ -35,6 +35,9 @@ test('resuming during the first read keeps the loading notice until the response
   const document = page(t);
   const status = document.getElementById('status');
   const notice = document.getElementById('notice');
+  const disclosure = document.getElementById('disclosure');
+  const method = document.getElementById('method');
+  disclosure.hidden = method.hidden = true;
   status.textContent = 'Loading… · लोड हो रहा है…';
   notice.hidden = false;
   const pending = Promise.withResolvers();
@@ -44,6 +47,8 @@ test('resuming during the first read keeps the loading notice until the response
   document.dispatchEvent(new Event('visibilitychange'));
   assert.equal(request.mock.callCount(), 1);
   assert.equal(notice.hidden, false);
+  assert.equal(disclosure.hidden, true);
+  assert.equal(method.hidden, true);
   assert.equal(status.textContent, 'Loading… · लोड हो रहा है…');
 
   pending.resolve(new Response('{'));
@@ -52,6 +57,8 @@ test('resuming during the first read keeps the loading notice until the response
   assert.deepEqual([en.lang, en.textContent], ['en', labels.en.error]);
   assert.deepEqual([hi.lang, hi.textContent], ['hi', labels.hi.error]);
   assert.equal(document.getElementById('retry').hidden, false);
+  assert.equal(disclosure.hidden, false);
+  assert.equal(method.hidden, false);
 });
 
 test('explain high blocks without promoting hours and hide comparisons on failed reread', async t => {
@@ -67,6 +74,8 @@ test('explain high blocks without promoting hours and hide comparisons on failed
   await import('../site/js/app.js?comparison');
   await setImmediate();
   assert.equal(choices.children.length, 4);
+  assert.equal(document.getElementById('disclosure').hidden, false);
+  assert.equal(document.getElementById('method').hidden, false);
   assert.equal(choices.children[1].textContent, labels.en.polluted('Very Poor'));
   assert.equal(choices.children[3].textContent, labels.en.polluted(''));
 

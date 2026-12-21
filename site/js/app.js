@@ -182,6 +182,8 @@ function render() {
   byId('notice').hidden = !failed && !messages.length;
   byId('retry').hidden = !failed;
   byId('dashboard').hidden = byId('outlook').hidden = !view;
+  // Reveal these with the first result or error so the forecast never pushes them down.
+  byId('disclosure').hidden = byId('method').hidden = false;
   credits();
   if (!view) return;
 
