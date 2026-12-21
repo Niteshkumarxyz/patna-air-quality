@@ -1,0 +1,51 @@
+import { createServer } from 'node:http';
+import { readFile, realpath } from 'node:fs/promises';
+import { extname, isAbsolute, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const site = fileURLToPath(new URL('../site/', import.meta.url));
+const types = new Map([
+  ['.html', 'text/html'],
+  ['.js', 'text/javascript'],
+  ['.css', 'text/css'],
+  ['.json', 'application/json'],
+]);
+
+export function previewServer(root = site) {
+  return createServer(async (request, response) => {
+    if (!['GET', 'HEAD'].includes(request.method)) {
+      response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+      return;
+    }
+    try {
+      const path = decodeURIComponent(request.url.split('?')[0]);
+      const name = path === '/' ? 'index.html' : path.slice(1);
+      const type = types.get(extname(name));
+      if (!path.startsWith('/') || !type || !/^(?:[\w-]+\/)*[\w.-]+$/.test(name)) {
+        response.writeHead(404).end();
+        return;
+      }
+      const file = await realpath(join(root, name));
+      const local = relative(await realpath(root), file);
+      if (local.startsWith('..') || isAbsolute(local)) {
+        response.writeHead(404).end();
+        return;
+      }
+      const content = await readFile(file);
+      response.writeHead(200, {
+        'Content-Type': type + '; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      response.end(content);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+}
+
+if (import.meta.main) {
+  previewServer().listen(8080, '127.0.0.1', () => {
+    console.log('Patna preview at http://127.0.0.1:8080/');
+  });
+}
