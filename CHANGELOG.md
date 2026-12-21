@@ -1,0 +1,30 @@
+# Changelog
+
+## 1.0.0 — 2026-12-21
+
+First local version of the [Patna Air Quality Dashboard](README.md).
+Data refresh is manual. GitHub Pages and scheduled refreshes are [planned](docs/OPERATIONS.md#stage-7-ship-plan).
+
+### Stage 3 build record
+
+| Commit | What it added |
+| --- | --- |
+| `cdce5a6` | Rolling 24-hour PM2.5 and PM10 estimates on the Indian AQI scale, a 48-hour outlook and comparisons within each 24-hour block. |
+| `d6fccd3` | A saved CAMS Global forecast via Open-Meteo and a Node updater that validates the download before replacing the file. |
+| `88c6c37` | A loopback preview server for the static site. |
+| `07c4780` | English and Hindi views with IST times, a chart, an hourly table, category guidance, source credits and saved-data warnings. |
+
+### Testing and review
+
+- Added offline tests for calculations, the saved forecast, language coverage,
+  refresh failures and recovery. Fixed the loading message on tab resume.
+- Limited response size, rejected conflicting model data and unsafe numeric
+  values, and tightened preview server path checks.
+- Updated government links and bilingual guidance, improved chart contrast
+  and explained why consistently polluted days have no lower-hour suggestions.
+
+### Documentation
+
+Added setup instructions, a worked example, the [operations guide](docs/OPERATIONS.md)
+and the [MIT licence](LICENSE) for the code. Forecast data retains its
+[separate terms](README.md#data-credits-and-licences).
