@@ -57,7 +57,7 @@ Sources are CPCB's [About National Air Quality Index](https://airquality.cpcb.go
 | --- | --- | ---: | ---: | ---: |
 | Good | अच्छा | 0–50 | 0–30 | 0–50 |
 | Satisfactory | संतोषजनक | 51–100 | 31–60 | 51–100 |
-| Moderately polluted | मध्यम प्रदूषित | 101–200 | 61–90 | 101–250 |
+| Moderately polluted | मध्यम | 101–200 | 61–90 | 101–250 |
 | Poor | खराब | 201–300 | 91–120 | 251–350 |
 | Very Poor | बहुत खराब | 301–400 | 121–250 | 351–430 |
 | Severe | गंभीर | 401–500 | >250 | >430 |
@@ -78,10 +78,10 @@ Summarised from the [Ministry of Health and Family Welfare / NCDC air pollution 
 | Category | General guidance | Higher-risk groups |
 | --- | --- | --- |
 | Good | Usual activities. | Usual activities. |
-| Satisfactory | Usual activities. | Shorten or ease strenuous outdoor activity. |
-| Moderately polluted | Reduce lengthy or intense outdoor exercise. | Avoid long or strenuous outdoor exertion. |
+| Satisfactory | Usual activities. | Cut back on prolonged or strenuous outdoor exertion. |
+| Moderately polluted | Cut back on prolonged or strenuous outdoor exertion. | Avoid long or strenuous outdoor exertion. |
 | Poor | Avoid exertion outdoors. | Avoid outdoor physical activity. |
-| Very Poor | Skip outdoor exercise, especially early and late in the day. | Stay indoors and limit activity. |
+| Very Poor | Avoid outdoor physical activity, especially in the morning and late evening. | Stay indoors and limit activity. |
 | Severe | Avoid physical activity outdoors. | Stay indoors and keep exertion low. |
 
 Present general guidance with its source in both languages. Never promise a safe hour or give individual medical advice. Compare lower particle levels within the forecast and retain warnings even at a relative low. Suppress outdoor suggestions when data are stale, incomplete or consistently poor. Keep last saved values dated and flag any gaps. Colour alone cannot convey the category.

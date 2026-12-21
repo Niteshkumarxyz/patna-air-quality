@@ -165,7 +165,7 @@ a, summary { color: var(--teal); font-weight: 600; text-underline-offset: 3px; }
 #coverage { margin-top: 10px; }
 output { display: block; margin: 20px 0 10px; font-weight: 650; }
 .plot { position: relative; }
-#graph { display: block; width: 100%; height: 125px; fill: #52a79d; border-bottom: 1px solid var(--line); }
+#graph { display: block; width: 100%; height: 125px; fill: #419389; border-bottom: 1px solid var(--line); }
 #graph .severe { fill: #8e233f; }
 #hour {
   position: absolute;
@@ -182,20 +182,22 @@ output { display: block; margin: 20px 0 10px; font-weight: 650; }
   width: 2.0833%;
   height: 125px;
   background: #0059504d;
-  border: 2px solid var(--teal);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 1px white;
   border-radius: 3px;
 }
 #hour::-moz-range-thumb {
   width: 2%;
   height: 120px;
   background: #0059504d;
-  border: 2px solid var(--teal);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 1px white;
 }
 .ticks { display: flex; justify-content: space-between; margin-top: 6px; font-size: .78rem; }
 #hourly, #choices h3 { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
 #choices p { margin: 6px 0 14px; }
 #choices details { margin: 12px 0; font-size: .91rem; }
-#choices summary div { font-size: .85rem; color: var(--ink); }
+#choices summary span { display: block; font-size: .85rem; color: var(--ink); }
 .lower > p { margin-top: 18px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 caption { padding-block: 16px; }

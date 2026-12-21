@@ -2,29 +2,41 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { labels } from '../site/js/labels.js';
+import { normalize } from '../site/js/snapshot.js';
+import { fetchedAt, now, responseData } from '../fixtures/patna.mjs';
 
-test('resuming during the first read keeps the loading notice until the response arrives', async t => {
-  // Only the controls and text nodes used before a snapshot is available.
+function page(t) {
   const nodes = new Map();
   function createElement() {
-    return Object.assign(new EventTarget(), { setAttribute() {}, replaceChildren() {} });
+    return Object.assign(new EventTarget(), {
+      dataset: {}, classList: { toggle() {}, add() {} }, children: [], valueAsNumber: 0,
+      setAttribute() {},
+      append(...items) { this.children.push(...items); },
+      replaceChildren(...items) { this.children = items; },
+    });
   }
   const document = Object.assign(new EventTarget(), {
     hidden: false,
     documentElement: {},
     createElement,
+    createElementNS: createElement,
     querySelectorAll: () => [],
     getElementById(id) {
       if (!nodes.has(id)) nodes.set(id, createElement());
       return nodes.get(id);
     },
   });
+  globalThis.document = document;
+  t.after(() => { delete globalThis.document; });
+  return document;
+}
+
+test('resuming during the first read keeps the loading notice until the response arrives', async t => {
+  const document = page(t);
   const status = document.getElementById('status');
   const notice = document.getElementById('notice');
   status.textContent = 'Loading… · लोड हो रहा है…';
   notice.hidden = false;
-  globalThis.document = document;
-  t.after(() => { delete globalThis.document; });
   const pending = Promise.withResolvers();
   const request = t.mock.method(globalThis, 'fetch', () => pending.promise);
 
@@ -36,6 +48,46 @@ test('resuming during the first read keeps the loading notice until the response
 
   pending.resolve(new Response('{'));
   await setImmediate();
-  assert.equal(status.textContent, labels.en.error + ' · ' + labels.hi.error);
+  const [en, , hi] = status.children;
+  assert.deepEqual([en.lang, en.textContent], ['en', labels.en.error]);
+  assert.deepEqual([hi.lang, hi.textContent], ['hi', labels.hi.error]);
   assert.equal(document.getElementById('retry').hidden, false);
+});
+
+test('explain high blocks without promoting hours and hide comparisons on failed reread', async t => {
+  const document = page(t);
+  const choices = document.getElementById('choices');
+  t.mock.method(Date, 'now', () => now * 1000);
+  t.mock.method(globalThis, 'setTimeout', () => undefined);
+  const data = responseData();
+  data.hourly.pm2_5.fill(150);
+  data.hourly.pm2_5[38] = 60;
+  data.hourly.pm2_5.fill(350, 61);
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json(normalize(data, fetchedAt)));
+  await import('../site/js/app.js?comparison');
+  await setImmediate();
+  assert.equal(choices.children.length, 4);
+  assert.equal(choices.children[1].textContent, labels.en.polluted('Very Poor'));
+  assert.equal(choices.children[3].textContent, labels.en.polluted(''));
+
+  const group = document.getElementById('language');
+  group.lang = 'hi';
+  group.closest = () => group;
+  group.dispatchEvent(new Event('click'));
+  assert.equal(choices.children[1].textContent, labels.hi.polluted('बहुत खराब'));
+  assert.equal(choices.children[3].textContent, labels.hi.polluted(''));
+  data.hourly.pm2_5.fill(350);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await setImmediate();
+  assert.equal(choices.children[1].textContent, labels.hi.polluted('गंभीर'));
+  data.hourly.pm2_5.fill(35);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await setImmediate();
+  assert.equal(choices.children[1].textContent, labels.hi.none);
+  request.mock.mockImplementation(async () => new Response('{'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  await setImmediate();
+  assert.equal(choices.children[0].textContent, labels.hi.hidden);
+  assert.equal(document.getElementById('status').textContent, labels.hi.failed);
+  assert.ok(document.getElementById('credits').children.includes(labels.hi.via('2026')));
 });

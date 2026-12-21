@@ -84,13 +84,18 @@ function renderChoices() {
   }
   view.suggestions.forEach((block, i) => {
     choices.append(element('h3', copy.block(i * 24 + 1)));
-    if (!block.length) choices.append(element('p', copy.none));
+    if (!block.length) {
+      const hours = view.hours.slice(i * 24, (i + 1) * 24);
+      const high = hours.every(row => row.aqi === severeRange || row.aqi > 200);
+      const uniform = hours.every(row => row.category === hours[0].category);
+      choices.append(element('p', high ? copy.polluted(uniform ? name(hours[0]) : '') : copy.none));
+    }
     for (const row of block) {
       const detail = element('details', '');
       detail.open = true;
       const summary = element('summary', time(row.time) + ' IST');
-      summary.append(element('div', `PM2.5 ${row.pm2_5} · PM10 ${row.pm10} μg/m³`),
-        element('div', `${copy.aqi} ${row.aqi} · ${name(row)}`));
+      summary.append(element('span', `PM2.5 ${row.pm2_5} · PM10 ${row.pm10} μg/m³`),
+        element('span', `${copy.aqi} ${row.aqi} · ${name(row)}`));
       detail.append(summary, advice(row.category));
       choices.append(detail);
     }
@@ -161,12 +166,20 @@ function render() {
   const now = Date.now() / 1000;
   view = snapshot && forecast(snapshot, now, failed);
   const messages = [];
-  if (failed) messages.push(view ? copy.failed : labels.en.error + ' · ' + labels.hi.error);
+  if (failed && view) messages.push(copy.failed);
   if (view?.clockBehind) messages.push(copy.behind);
   if (view?.stale) messages.push(copy.stale);
   if (view?.outside) messages.push(copy.unavailable);
-  text('status', messages.join(' '));
-  byId('notice').hidden = !messages.length;
+  if (failed && !view) {
+    const en = element('span', labels.en.error);
+    const hi = element('span', labels.hi.error);
+    en.lang = 'en';
+    hi.lang = 'hi';
+    byId('status').replaceChildren(en, ' · ', hi);
+  } else {
+    text('status', messages.join(' '));
+  }
+  byId('notice').hidden = !failed && !messages.length;
   byId('retry').hidden = !failed;
   byId('dashboard').hidden = byId('outlook').hidden = !view;
   credits();
