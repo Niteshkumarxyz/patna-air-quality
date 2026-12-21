@@ -1,13 +1,14 @@
 # Operating the Patna dashboard
 
 The [public dashboard](https://niteshkumarxyz.github.io/patna-air-quality/)
-serves the forecast committed to `main`. **Refreshes are manual.** Publishing
-the same revision again preserves its original download time.
+serves the forecast from the last successful Pages deployment. Each publish
+downloads a new forecast in GitHub Actions. The repository keeps a sample
+for local use. [Monitor the live download or run a refresh](#monitor-and-rerun).
 
 Use a recent Node 24 (24.2 or later in the 24.x line) from the repository root.
 The commands work in PowerShell and in macOS and Linux terminals.
 
-## Refresh by hand
+## Refresh a local copy
 
 1. Check the computer's date and time. Keep a copy of any unsaved work and note
    the current `fetchedAt` using the [file check](#check-the-saved-file).
@@ -36,7 +37,7 @@ Both checks are offline and read-only. First run the same validator the page
 uses, then independently check the AQI calculations.
 
 ```sh
-node --input-type=module -e "import { readFileSync } from 'node:fs'; import { validateSnapshot } from './site/js/snapshot.js'; const data = validateSnapshot(JSON.parse(readFileSync('site/data/patna.json', 'utf8'))); console.log(data.fetchedAt, data.rows.length, 'hours', new Date(data.rows[0].time * 1000).toISOString(), 'to', new Date(data.rows.at(-1).time * 1000).toISOString());"
+node scripts/check-snapshot.mjs
 node --test test/saved-aqi.test.mjs
 ```
 
@@ -95,30 +96,48 @@ the actual download date and any warnings.
 
 1. In the repository's **Settings → Pages → Build and deployment**, select
    **GitHub Actions** as the source. See [GitHub's Pages workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
-2. Check the saved file and run `node --test` before pushing to `main`.
-   To publish a manual refresh, review and commit `site/data/patna.json`
-   first. Each push to `main` starts [Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml).
-   To republish, select **Run workflow**, choose `main` and start the run.
-   Selecting another branch skips deployment.
-3. Check the run's commit and both jobs. The [workflow](../.github/workflows/pages.yml)
-   runs `node --test` on Node 24 with `contents: read`. After success, the
-   deploy job checks out the same commit, configures Pages, uploads only
-   `site/` and deploys to the `github-pages` environment. Only this job gets
-   `pages: write` and `id-token: write`. The `pages` concurrency group lets an
-   active deployment finish. Neither job downloads new forecast data.
-4. Open [the project URL](https://niteshkumarxyz.github.io/patna-air-quality/)
-   on mobile and desktop. Verify both languages and check that the stylesheet,
-   JavaScript modules and [saved JSON](https://niteshkumarxyz.github.io/patna-air-quality/data/patna.json)
-   load under `/patna-air-quality/`. Compare the served `fetchedAt` with the
-   deployed commit and check the IST display and any stale warnings. Record
-   the working commit and download time for recovery.
+2. Run `node --test` before pushing changes to `main`. Each push to `main`,
+   manual run on `main` and scheduled run starts [Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml).
+   The schedule (`17 */6 * * *`) targets 00:17, 06:17, 12:17 and 18:17 UTC
+   (05:47, 11:47, 17:47 and 23:47 IST). Keep `main` as the default branch.
+   Selecting another branch for a manual run skips deployment.
+3. Check both jobs in the [workflow](../.github/workflows/pages.yml). The
+   test job runs `node --test` on Node 24. After it passes, the deploy job
+   checks out the same commit, sets up Node 24 and runs `node scripts/refresh.mjs`.
+   It runs [both saved-file checks](#check-the-saved-file) on the new
+   `site/data/patna.json` in that checkout, then uploads only `site/` and
+   deploys it to `github-pages`. A failed test, refresh or check fails the
+   run before upload and leaves the previous site and download time live.
+4. Both jobs have `contents: read` and discard checkout credentials. Only
+   deploy gets `pages: write` and `id-token: write`. The workflow never
+   commits or pushes. The `pages` concurrency group lets an active run finish.
+   Publishing the same commit again can produce a different forecast.
+
+### Monitor and rerun
+
+- Open the [published JSON](https://niteshkumarxyz.github.io/patna-air-quality/data/patna.json)
+  and compare `fetchedAt` (UTC) with the timestamp logged by
+  `node scripts/check-snapshot.mjs` in the latest successful deployment.
+  Record the commit and time. Check the download time in IST and any warnings
+  on the [dashboard](https://niteshkumarxyz.github.io/patna-air-quality/).
+  After code changes, verify both languages on mobile and desktop and check
+  that all assets load under `/patna-air-quality/`.
+- If the timestamp stops advancing or is over 12 hours old, check for missing
+  or failed runs. [GitHub schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+  can be delayed or dropped. GitHub automatically disables scheduled workflows
+  in public repositories after **60 days without repository activity**.
+- Open **Actions → [Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml)**.
+  If disabled, select [Enable workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows#enabling-a-workflow).
+  To refresh now, select **Run workflow**, choose `main` and click **Run workflow**.
+  Verify the new published `fetchedAt` and check that the next scheduled run occurs.
 
 ### Retry or roll back
 
-If the first run fails at **Configure Pages**, check the source setting above
-and run the workflow on `main` again. For other failures, inspect the failing
-step and check which version is still public. Correct test or data failures
-before pushing. For a temporary deployment error, retry from verified `main`.
+Inspect the failing step and check which version is still public. For a
+download error, use the [refresh troubleshooting table](#recover-from-a-failed-refresh).
+For a Pages configuration error, check the source setting above. Correct any
+test or data issue before retrying. Once the cause clears, [run the workflow
+on the latest `main`](#monitor-and-rerun) or wait for the next scheduled run.
 
 If a bad change is live, identify the offending commit and the last working
 revision. Rehearse the revert in a disposable checkout with `git revert --no-commit`
@@ -126,21 +145,6 @@ followed by the offending commit ID. Inspect `git diff --cached`, run the tests
 and saved-file checks, and preview both languages. Apply the reviewed revert
 on `main`, commit and push normally. Repeat the public checks above. Preserve
 the original data timestamps and never force-push.
-
-## Stage 8 automation plan
-
-Add manual refresh and a six-hour schedule (`17 */6 * * *` at 00:17, 06:17,
-12:17 and 18:17 UTC). Scheduled jobs may run late or stop. Monitor the
-published `fetchedAt` as well as the last successful run.
-
-1. Test, refresh and validate again. Only the trusted refresh job gets
-   `contents: write`. Commit only a changed `site/data/patna.json` as the Actions bot.
-2. Stop on failure or a push conflict, report the failing step and leave the
-   last deployment in place. Retry from the latest trusted revision after
-   resolving the cause. Never force-push.
-3. Deploy the validated revision in the same workflow. If the data commit
-   succeeded but deployment failed, use the manual deploy for that revision.
-   Check that the published download time matches the committed file.
 
 ## Release checklist
 

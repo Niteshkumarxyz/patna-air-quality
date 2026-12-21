@@ -4,7 +4,7 @@
 
 ## Architecture
 
-A scheduled Node 24 job downloads one Patna forecast. Git stores the last validated JSON. GitHub Pages serves a static directory containing that file and the dashboard. Each browser reads the same local snapshot, derives the current estimate and next 48 hours, and displays them in English or Hindi. No backend, build tool, packages, external fonts, tracking or user input about health or location.
+A scheduled Node 24 job downloads one Patna forecast into the Pages runner's checkout. Git stores a sample for local use. GitHub Pages serves a static directory containing the validated download and the dashboard. Each browser reads the same local snapshot, derives the current estimate and next 48 hours, and displays them in English or Hindi. No backend, build tool, packages, external fonts, tracking or user input about health or location.
 
 ### Planned files
 
@@ -14,11 +14,11 @@ A scheduled Node 24 job downloads one Patna forecast. Git stores the last valida
 | `site/index.html`, `site/styles.css` | Semantic mobile layout, visible source notice, keyboard access and six labelled categories. |
 | `site/js/app.js`, `site/js/labels.js` | Load data, switch language, render states, advice and an accessible hourly table. |
 | `site/js/snapshot.js`, `site/js/aqi.js`, `site/js/forecast.js` | Shared validation, rolling PM sub-indices, time selection, freshness and comparisons. Pure ES modules. |
-| `site/data/patna.json` | Last successful download, normalised and versioned. |
-| `scripts/refresh.mjs`, `scripts/serve.mjs` | Node built-ins for updating data and serving only the site on localhost for preview. |
+| `site/data/patna.json` | Sample in Git, refreshed forecast in the Pages artifact. |
+| `scripts/refresh.mjs`, `scripts/check-snapshot.mjs`, `scripts/serve.mjs` | Node built-ins for updating and checking data and serving only the site on localhost for preview. |
 | `test/*.test.mjs`, `fixtures/` | Offline tests and synthetic data with fixed clocks. |
 | `README.md`, `docs/OPERATIONS.md` | Usage, methods, deployment, incident response and rollback. |
-| `.github/workflows/pages.yml` | Test, refresh, persist and deploy with GitHub Actions. |
+| `.github/workflows/pages.yml` | Test, refresh, validate and deploy with GitHub Actions. |
 
 ### Snapshot and recovery
 
@@ -37,9 +37,9 @@ A scheduled Node 24 job downloads one Patna forecast. Git stores the last valida
 ### Publication and maintenance
 
 - Select GitHub Actions as the Pages source. Test changes read-only on pull requests. Publish from trusted `main` on push or manual dispatch. Add a manual refresh option and UTC cron `17 */6 * * *` in stage 8. Use a shared concurrency group to serialize production updates. [Scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) can be delayed or disabled.
-- On refresh, run offline tests and the updater, recheck the saved file, then commit only a changed `site/data/patna.json` with the Actions bot. Never force a push. Stop on conflict or failure and surface the failing step in the run summary. The next run can retry. Keep the last deployment intact.
-- Upload only `site/` from the validated revision and [deploy the Pages artifact](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) in that same workflow. [Bot pushes do not trigger branch-based Pages builds](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). A manual publish can recover a saved revision after deployment failure.
-- Use Node 24 and pinned official GitHub actions. Default to read-only contents. Restrict contents write to the trusted refresh job and Pages write and OIDC token permissions to deployment. Use only GitHub's temporary credentials. No stored keys or personal tokens.
+- After offline tests pass, run the updater and both saved-file checks in the checkout that builds the Pages artifact. Never commit or push from automation. Fail the run before upload if a test, refresh or check fails. Keep the last deployment intact.
+- Upload only `site/` from that checkout and [deploy the Pages artifact](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) in the same workflow. [Monitor the published download time and retry from main](docs/OPERATIONS.md#monitor-and-rerun).
+- Use Node 24 and pinned official GitHub actions. Keep repository contents read-only in every job. Restrict Pages write and OIDC token permissions to deployment. Use only GitHub's temporary credentials. No stored keys or personal tokens.
 
 ## Eight milestones
 

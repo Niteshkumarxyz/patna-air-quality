@@ -4,7 +4,8 @@
 
 Compare particle levels in Patna, Bihar, now and over the next 48 hours.
 The page works in English and हिन्दी and shows times in Indian Standard Time (IST).
-Check the download time and any warnings. The forecast is refreshed manually.
+The live forecast is scheduled to refresh every six hours. Check the download
+time and any warnings.
 
 **This is a model-based, PM-only estimate of Indian AQI.** It uses the
 Copernicus Atmosphere Monitoring Service (CAMS) Global forecast via Open-Meteo.
@@ -44,11 +45,19 @@ success. See [operations](docs/OPERATIONS.md) for validation and recovery.
 
 ## Publishing
 
-Pushing to `main` or running [Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml)
-on `main` runs the Node 24 tests and publishes only `site/` to GitHub Pages
-if they pass. The workflow uses the forecast saved in that commit. To publish
-new data, validate and commit the refreshed file before pushing. See
-[Pages setup, verification and rollback](docs/OPERATIONS.md#publish-to-github-pages).
+[Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml)
+runs on pushes to `main`, manual runs and a six-hour schedule (`17 */6 * * *` UTC).
+After the Node 24 tests pass, the runner downloads fresh Patna data, validates
+the saved file and checks the AQI calculations before publishing only `site/`
+from `main`. A failure in any of these steps leaves the last good site live.
+The workflow has read-only access to repository contents and never commits.
+The sample in Git can be older than the public forecast.
+
+Watch [the published JSON](https://niteshkumarxyz.github.io/patna-air-quality/data/patna.json)
+for a new `fetchedAt` after each deployment. GitHub disables scheduled workflows
+in public repositories after 60 days without repository activity. To refresh
+by hand, open **Actions → Publish dashboard**, enable the workflow if needed,
+then select **Run workflow** on `main`. See [monitoring and recovery](docs/OPERATIONS.md#monitor-and-rerun).
 
 ## Reading the page
 
@@ -143,14 +152,14 @@ using fixed Patna coordinates (25.5941° N, 85.1376° E).
 | --- | --- |
 | [site/](site/) | Static HTML, CSS, browser modules and the saved forecast. |
 | [site/js/](site/js/) | AQI, forecast selection, validation, rendering and both languages. |
-| [scripts/](scripts/) | Local preview server and manual updater. |
-| [Pages workflow](.github/workflows/pages.yml) | Offline tests and deployment of the static site. |
+| [scripts/](scripts/) | Local preview server, forecast updater and saved-file check. |
+| [Pages workflow](.github/workflows/pages.yml) | Offline tests, scheduled refresh, validation and deployment. |
 | [test/](test/) and [fixtures/](fixtures/) | Offline tests and synthetic inputs. One test also reads the saved forecast. |
 | [docs/](docs/), [AGENTS.md](AGENTS.md) and [CHANGELOG.md](CHANGELOG.md) | Research, test and review records, operations, contributor instructions and version history. |
 
 ## Eight stages with Codex
 
-Nitesh Kumar built this project with Codex. Scheduled updates are planned for stage 8.
+Nitesh Kumar built this project with Codex.
 
 | Stage | Record |
 | --- | --- |
@@ -161,7 +170,7 @@ Nitesh Kumar built this project with Codex. Scheduled updates are planned for st
 | 5. Review | [Findings, fixes and verification limits](docs/REVIEW.md) |
 | 6. Document | [Operations and release checklist](docs/OPERATIONS.md) |
 | 7. Ship | [GitHub Pages deployment and rollback](docs/OPERATIONS.md#publish-to-github-pages) |
-| 8. Automate (planned) | [Scheduled refresh and recovery](docs/OPERATIONS.md#stage-8-automation-plan) |
+| 8. Automate | [Scheduled refresh and recovery](docs/OPERATIONS.md#monitor-and-rerun) |
 
 ## Data credits and licences
 
