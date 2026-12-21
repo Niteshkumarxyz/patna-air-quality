@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Buffer } from 'node:buffer';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +9,19 @@ const destination = fileURLToPath(new URL('../site/data/patna.json', import.meta
 const endpoint = 'https://air-quality-api.open-meteo.com/v1/air-quality'
   + `?latitude=${patna.latitude}&longitude=${patna.longitude}&hourly=pm2_5,pm10`
   + `&domains=${domain}&past_days=1&forecast_days=4&timezone=GMT&timeformat=unixtime`;
+
+async function readForecast(response) {
+  if (response.status !== 200) throw new Error(`Open-Meteo HTTP ${response.status}`);
+  // The 120-hour response is about 3 KiB. Bound decoded bytes even without Content-Length.
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.byteLength;
+    if (size > 64 * 1024) throw new Error('Forecast response too large');
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
 
 async function readPrevious(path) {
   try {
@@ -29,8 +43,7 @@ export async function refresh({
     signal: AbortSignal.timeout(timeout),
     redirect: 'error',
   });
-  if (!response.ok) throw new Error(`Open-Meteo HTTP ${response.status}`);
-  const data = await response.json();
+  const data = await readForecast(response);
   const fetchedAt = new Date(clock()).toISOString();
   const snapshot = normalize(data, fetchedAt, await readPrevious(path));
 

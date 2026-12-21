@@ -45,6 +45,10 @@ export function validateSnapshot(snapshot, previous) {
 }
 
 export function normalize(response, fetchedAt, previous) {
+  if (response?.error || (response?.domain !== undefined && response.domain !== domain)
+    || (response?.domains !== undefined && response.domains !== domain)) {
+    throw new Error('Unexpected forecast response');
+  }
   if (response?.timezone !== 'GMT' || response.utc_offset_seconds !== 0
     || !matches(response.hourly_units, units)) throw new Error('Unexpected timezone or units');
   const { latitude, longitude, hourly } = response;

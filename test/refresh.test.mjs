@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { refresh } from '../scripts/refresh.mjs';
-import { validateSnapshot } from '../site/js/snapshot.js';
+import { normalize, validateSnapshot } from '../site/js/snapshot.js';
 import { responseData, now, fetchedAt } from '../fixtures/patna.mjs';
 
 async function setup(t) {
@@ -40,7 +40,8 @@ test('seed, validate on read, refuse a rollback, then replace with newer data', 
   const result = await refresh({
     ...options,
     clock: () => (now + 1) * 1000,
-    request: async url => {
+    request: async (url, options) => {
+      assert.equal(options.redirect, 'error');
       assert.equal(url, 'https://air-quality-api.open-meteo.com/v1/air-quality'
         + '?latitude=25.5941&longitude=85.1376&hourly=pm2_5,pm10&domains=cams_global'
         + '&past_days=1&forecast_days=4&timezone=GMT&timeformat=unixtime');
@@ -51,7 +52,7 @@ test('seed, validate on read, refuse a rollback, then replace with newer data', 
   assert.deepEqual(JSON.parse(await readFile(options.path)), result);
 });
 
-for (const status of [429, 500]) {
+for (const status of [206, 429, 500]) {
   test(`HTTP ${status} preserves the saved file and timestamps`, async t => {
     const { checkFailure } = await setup(t);
     await checkFailure({ request: async () => Response.json(responseData(), { status }) },
@@ -62,6 +63,18 @@ for (const status of [429, 500]) {
 test('invalid JSON preserves the saved file and timestamps', async t => {
   const { checkFailure } = await setup(t);
   await checkFailure({ request: async () => new Response('{') }, SyntaxError);
+});
+
+test('oversized JSON without a content length preserves the last download', async t => {
+  const { checkFailure } = await setup(t);
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(responseData())));
+      controller.enqueue(new TextEncoder().encode(' '.repeat(65536)));
+      controller.close();
+    },
+  });
+  await checkFailure({ request: async () => new Response(stream) }, /too large/);
 });
 
 test('timeout aborts the request and preserves the saved file and timestamps', async t => {
@@ -94,6 +107,10 @@ test('rename failure removes the temporary file and preserves the old download',
 });
 
 for (const [problem, damage, expected] of [
+  ['explicit API error', data => { data.error = true; }, /forecast response/],
+  ['conflicting domain', data => { data.domain = 'cams_europe'; }, /forecast response/],
+  ['conflicting domains', data => { data.domains = 'auto'; }, /forecast response/],
+  ['markup in PM', data => { data.hourly.pm10[4] = '<b>10</b>'; }, /row 4/],
   ['wrong timezone', data => { data.timezone = 'IST'; }, /timezone/],
   ['wrong UTC offset', data => { data.utc_offset_seconds = 19800; }, /timezone/],
   ['wrong latitude', data => { data.latitude = 28; }, /outside Patna/],
@@ -129,13 +146,14 @@ for (const key of ['pm2_5', 'pm10']) {
     await checkFailure({ request: async () => Response.json(data) }, /units/);
   });
 
-  for (const value of [null, -1, Infinity, NaN]) {
+  for (const value of [null, -1, 1e308, Infinity, NaN]) {
     test(`${key} of ${value} preserves the saved file and timestamps`, async t => {
       const { checkFailure } = await setup(t);
       const data = responseData();
       data.hourly[key][15] = value;
-      // Bypass JSON serialization so non-finite numbers do not become null.
-      await checkFailure({ request: async () => ({ ok: true, json: async () => data }) }, /row 15/);
+      // Check non-finite inputs directly as well, before JSON turns them into null.
+      assert.throws(() => normalize(data, fetchedAt), /row 15/);
+      await checkFailure({ request: async () => Response.json(data) }, /row 15/);
     });
   }
 }

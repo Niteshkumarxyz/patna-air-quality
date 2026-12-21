@@ -11,7 +11,8 @@ export const HOUR = 3600;
 export const severeRange = '401–500';
 
 export function validPM(value) {
-  return Number.isFinite(value) && value >= 0;
+  // Preserve whole-unit precision and leave headroom for sums and chart scaling.
+  return Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
 }
 
 export function subIndex(pollutant, mean) {
