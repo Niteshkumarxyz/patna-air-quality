@@ -249,7 +249,8 @@ byId('hour').addEventListener('input', selectHour);
 byId('retry').addEventListener('click', read);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
-    render();
+    // Recompute saved estimates without clearing the initial loading notice.
+    if (snapshot) render();
     read();
   }
 });
