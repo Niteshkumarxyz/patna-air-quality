@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { forecast, istFormatter } from '../site/js/forecast.js';
 import { normalize } from '../site/js/snapshot.js';
-import { now, fetchedAt, responseData } from './fixtures/patna.mjs';
+import { now, fetchedAt, responseData } from '../fixtures/patna.mjs';
 
 const snapshot = () => normalize(responseData(), fetchedAt);
 

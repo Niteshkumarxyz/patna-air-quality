@@ -16,7 +16,7 @@ A scheduled Node 24 job downloads one Patna forecast. Git stores the last valida
 | `site/js/snapshot.js`, `site/js/aqi.js`, `site/js/forecast.js` | Shared validation, rolling PM sub-indices, time selection, freshness and comparisons. Pure ES modules. |
 | `site/data/patna.json` | Last successful download, normalised and versioned. |
 | `scripts/refresh.mjs`, `scripts/serve.mjs` | Node built-ins for updating data and serving only the site on localhost for preview. |
-| `test/*.test.mjs`, `test/fixtures/` | Offline tests and synthetic data with fixed clocks. |
+| `test/*.test.mjs`, `fixtures/` | Offline tests and synthetic data with fixed clocks. |
 | `README.md`, `docs/OPERATIONS.md` | Usage, methods, deployment, incident response and rollback. |
 | `.github/workflows/pages.yml` | Test, refresh, persist and deploy with GitHub Actions. |
 

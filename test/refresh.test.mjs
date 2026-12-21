@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { refresh } from '../scripts/refresh.mjs';
 import { validateSnapshot } from '../site/js/snapshot.js';
-import { responseData, now, fetchedAt } from './fixtures/patna.mjs';
+import { responseData, now, fetchedAt } from '../fixtures/patna.mjs';
 
 async function setup(t) {
   const directory = await mkdtemp(join(tmpdir(), 'patna-test-'));
