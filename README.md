@@ -1,5 +1,9 @@
 # Patna Air Quality Dashboard
 
+[![Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml)
+[![MIT licence](docs/licence.svg)](LICENSE)
+[![Live site on GitHub Pages](docs/live.svg)](https://niteshkumarxyz.github.io/patna-air-quality/)
+
 [Open the dashboard on GitHub Pages](https://niteshkumarxyz.github.io/patna-air-quality/)
 
 Compare particle levels in Patna, Bihar, now and over the next 48 hours.
@@ -11,6 +15,18 @@ time and any warnings.
 Copernicus Atmosphere Monitoring Service (CAMS) Global forecast via Open-Meteo.
 It does not report official station AQI. For monitored readings, use the
 [Central Pollution Control Board (CPCB) dashboard](https://airquality.cpcb.gov.in/ccr/all-india-aqi-portal).
+
+## Dashboard preview
+
+These examples show the saved forecast for 21 December 2026 at 22:30 IST.
+Open either screenshot for the full-size view.
+
+| Desktop in English | Mobile in Hindi |
+| --- | --- |
+| [![English dashboard showing the model estimate, advice and 48-hour chart](docs/screenshot-desktop.png)](docs/screenshot-desktop.png) | [![Hindi dashboard showing the estimate, advice and data sources](docs/screenshot-mobile.png)](docs/screenshot-mobile.png) |
+
+See the [mobile and desktop audit](docs/AUDIT.md) for Lighthouse scores
+and bilingual browser checks.
 
 ## Quick start
 

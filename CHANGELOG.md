@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Added social previews, a canonical URL, local icons and a web app manifest.
+- Reduced layout shifts during loading and added compression to the local
+  preview. See the [before and after Lighthouse results](docs/AUDIT.md).
+- Added [desktop and mobile screenshots](README.md#dashboard-preview) and
+  project badges. Standardised ranges and formulas on plain hyphens and
+  added an offline check for tracked text.
+
 ## 1.0.0 - 2026-12-21
 
 First public version of the [Patna Air Quality Dashboard](README.md).
