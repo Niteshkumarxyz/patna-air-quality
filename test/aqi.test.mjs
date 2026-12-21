@@ -11,7 +11,7 @@ for (const [pollutant, edges] of [
   ['pm10', [0, 50, 51, 100, 101, 250, 251, 350, 351, 430, 431, 1e9]],
 ]) {
   test(`${pollutant} sets the rolling AQI and category at every band edge`, () => {
-    const scores = [0, 50, 51, 100, 101, 200, 201, 300, 301, 400, '401–500', '401–500'];
+    const scores = [0, 50, 51, 100, 101, 200, 201, 300, 301, 400, '401-500', '401-500'];
     const categories = ['good', 'satisfactory', 'moderate', 'poor', 'veryPoor', 'severe'];
     for (const [i, value] of edges.entries()) {
       const rows = series(0, 0);
@@ -27,7 +27,7 @@ for (const [pollutant, edges] of [
     for (const [i, score] of [50, 100, 200, 300, 400].entries()) {
       const limit = edges[2 * i + 1];
       assert.equal(subIndex(pollutant, limit + 0.499), score);
-      assert.equal(subIndex(pollutant, limit + 0.5), score === 400 ? '401–500' : score + 1);
+      assert.equal(subIndex(pollutant, limit + 0.5), score === 400 ? '401-500' : score + 1);
     }
   });
 }
@@ -49,8 +49,8 @@ test('synthetic window reproducing the worked means gives 309, Very Poor', () =>
 test('larger index, ties and either Severe pollutant', () => {
   assert.equal(estimateAt(series(30, 50), 23).aqi, 50);
   assert.equal(estimateAt(series(30, 350), 23).aqi, 300);
-  assert.equal(estimateAt(series(251, 50), 23).aqi, '401–500');
-  assert.equal(estimateAt(series(30, 431), 23).aqi, '401–500');
+  assert.equal(estimateAt(series(251, 50), 23).aqi, '401-500');
+  assert.equal(estimateAt(series(30, 431), 23).aqi, '401-500');
 });
 
 test('the first estimate needs 24 samples and a spike drops out after 24 hours', () => {

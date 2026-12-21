@@ -47,7 +47,7 @@ function credits() {
     return;
   }
   const years = [...new Set(snapshot.rows.map(row =>
-    new Date(row.time * 1000).getUTCFullYear()))].join('–');
+    new Date(row.time * 1000).getUTCFullYear()))].join('-');
   byId('credits').replaceChildren(copy.credit + ' ',
     link(sources.cams, 'Copernicus Atmosphere Monitoring Service (CAMS)'),
     copy.via(years), link(sources.openMeteo, 'Open-Meteo'), ', ',
@@ -70,7 +70,7 @@ function renderCurrent() {
     const item = element('li', copy.categories[category][0]);
     item.dataset.level = category;
     if (category === latest.category) item.setAttribute('aria-current', 'true');
-    item.append(element('span', index.join('–')));
+    item.append(element('span', index.join('-')));
     return item;
   }));
 }
@@ -147,7 +147,7 @@ function renderChart() {
   const maximum = metric === 'aqi' ? 500 : Math.max(1, ...values);
   for (const [i, value] of values.entries()) {
     const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    // For Severe, mark only the 401–500 interval above the bounded bands.
+    // For Severe, mark only the 401-500 interval above the bounded bands.
     const height = value === severeRange ? 118 * 100 / 500 : 118 * value / maximum;
     bar.setAttribute('x', i * 12.5 + 1.25);
     bar.setAttribute('y', value === severeRange ? 2 : 120 - height);

@@ -47,6 +47,6 @@ test('every saved hour agrees with an independent 24-hour AQI calculation', asyn
     const fine = Math.round(fineIndex(roundedMean(window, 'pm2_5')));
     const coarse = Math.round(coarseIndex(roundedMean(window, 'pm10')));
     const score = Math.max(fine, coarse);
-    assert.equal(actual?.aqi, score > 400 ? '401–500' : score, label);
+    assert.equal(actual?.aqi, score > 400 ? '401-500' : score, label);
   }
 });

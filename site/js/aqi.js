@@ -8,7 +8,7 @@ export const bands = [
 ];
 
 export const HOUR = 3600;
-export const severeRange = '401–500';
+export const severeRange = '401-500';
 
 export function validPM(value) {
   // Preserve whole-unit precision and leave headroom for sums and chart scaling.

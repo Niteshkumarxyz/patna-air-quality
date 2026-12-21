@@ -41,7 +41,7 @@ Selected rows from the response, with dates converted for readability. Concentra
 | 84 | 1798027200 | 23 Dec 12:00 | 23 Dec 17:30 | 129.0 | 135.5 |
 | 119 | 1798153200 | 24 Dec 23:00 | 25 Dec 04:30 | 265.4 | 273.8 |
 
-The last timestamp at or before the request was row 36. Rows 13–36 averaged **132.379… PM2.5** and **136.5 PM10**. Using the proposed rules below gives sub-indices 309 and 125, hence **309, Very Poor**. Rows 37–84 cover the next 48 hours. These figures illustrate the calculation for that sample only.
+The last timestamp at or before the request was row 36. Rows 13-36 averaged **132.379… PM2.5** and **136.5 PM10**. Using the proposed rules below gives sub-indices 309 and 125, hence **309, Very Poor**. Rows 37-84 cover the next 48 hours. These figures illustrate the calculation for that sample only.
 
 ## How much detail can we promise?
 
@@ -55,12 +55,12 @@ Sources are CPCB's [About National Air Quality Index](https://airquality.cpcb.go
 
 | Category | हिन्दी | AQI | PM2.5 | PM10 |
 | --- | --- | ---: | ---: | ---: |
-| Good | अच्छा | 0–50 | 0–30 | 0–50 |
-| Satisfactory | संतोषजनक | 51–100 | 31–60 | 51–100 |
-| Moderately polluted | मध्यम | 101–200 | 61–90 | 101–250 |
-| Poor | खराब | 201–300 | 91–120 | 251–350 |
-| Very Poor | बहुत खराब | 301–400 | 121–250 | 351–430 |
-| Severe | गंभीर | 401–500 | >250 | >430 |
+| Good | अच्छा | 0-50 | 0-30 | 0-50 |
+| Satisfactory | संतोषजनक | 51-100 | 31-60 | 51-100 |
+| Moderately polluted | मध्यम | 101-200 | 61-90 | 101-250 |
+| Poor | खराब | 201-300 | 91-120 | 251-350 |
+| Very Poor | बहुत खराब | 301-400 | 121-250 | 351-430 |
+| Severe | गंभीर | 401-500 | >250 | >430 |
 
 CPCB prints the last thresholds as 250+ and 430+. The preceding row includes 250 and 430, so the first whole values in Severe here are 251 and 431. CPCB uses the highest pollutant sub-index and requires at least 16 hours of data per sub-index. An official overall AQI needs at least three pollutants including one of these two PM measures. **Two modelled pollutants cannot meet that rule.** Other pollutants, such as ozone, could drive a higher official index. Link to [CPCB station data](https://airquality.cpcb.gov.in/ccr/all-india-aqi-portal) beside the disclosure.
 
@@ -68,12 +68,12 @@ CPCB prints the last thresholds as 250+ and 430+. The preceding row includes 250
 
 1. For each target time, take the 24 hourly samples ending there, including the target and the preceding 23. Require all 24 for both pollutants, a stricter completeness rule than CPCB's minimum. Missing values mean unavailable. Never fill gaps with zeros or use later points.
 2. Average each pollutant separately at full precision. To use the integer table, round each mean once to the nearest whole μg/m³, with halves up. This is a project convention. Keep the original values for hourly comparisons.
-3. Within a bounded band with concentration endpoints L and H and index endpoints A and B, use `A + (C − L) × (B − A) / (H − L)` for rounded mean C. Round the result to the nearest integer, halves up. CPCB's example of PM2.5 at 45 gives 75.
-4. Use the larger sub-index. If either mean reaches Severe, show **Severe (401–500)**. The cited table gives no upper concentration for interpolation there. Showing a range avoids inventing a precise score. Explain these conventions in the public methodology.
+3. Within a bounded band with concentration endpoints L and H and index endpoints A and B, use `A + (C - L) × (B - A) / (H - L)` for rounded mean C. Round the result to the nearest integer, halves up. CPCB's example of PM2.5 at 45 gives 75.
+4. Use the larger sub-index. If either mean reaches Severe, show **Severe (401-500)**. The cited table gives no upper concentration for interpolation there. Showing a range avoids inventing a precise score. Explain these conventions in the public methodology.
 
 ## Advice and risk communication
 
-Summarised from the [Ministry of Health and Family Welfare / NCDC air pollution advisory, AQI protective measures table, pp. 6–7](https://ncdc.mohfw.gov.in/uploads/pdf/Enclosure%201.%20DO%20letter%20from%20Secretary%2C%20DoHFW%20to%20CS_AP%20Advisory_2025.pdf#page=10). Higher-risk groups include children, older adults, pregnant people and people with heart or lung conditions. Outdoor workers may face prolonged exposure.
+Summarised from the [Ministry of Health and Family Welfare / NCDC air pollution advisory, AQI protective measures table, pp. 6-7](https://ncdc.mohfw.gov.in/uploads/pdf/Enclosure%201.%20DO%20letter%20from%20Secretary%2C%20DoHFW%20to%20CS_AP%20Advisory_2025.pdf#page=10). Higher-risk groups include children, older adults, pregnant people and people with heart or lung conditions. Outdoor workers may face prolonged exposure.
 
 | Category | General guidance | Higher-risk groups |
 | --- | --- | --- |

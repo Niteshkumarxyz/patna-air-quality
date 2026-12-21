@@ -68,7 +68,7 @@ then select **Run workflow** on `main`. See [monitoring and recovery](docs/OPERA
 - **Next 48 hours** lets you switch the chart between either particle size and
   AQI, move an hour slider or expand the full table. The first entry is one
   hour after the current model hour.
-- **Lower pollution hours** compares hours 1–24 and 25–48 separately. Each
+- **Lower pollution hours** compares hours 1-24 and 25-48 separately. Each
   block can show up to three hours with PM2.5 below its median, PM10 at or
   below its median and estimated AQI at most 200. Lower PM2.5 ranks first,
   then lower PM10, then earlier times. If every estimate exceeds 200, the page
@@ -85,10 +85,10 @@ uses Unix seconds for calculations and `Asia/Kolkata` for display.
    with halves rounded up.
 2. Find each rounded concentration `C` in the [Indian AQI bands](docs/UNDERSTAND.md#indian-national-aqi-scale).
    For concentration limits `L` to `H` and AQI limits `A` to `B`, calculate
-   `A + (C − L) × (B − A) / (H − L)`. Round each sub-index to the nearest
+   `A + (C - L) × (B - A) / (H - L)`. Round each sub-index to the nearest
    integer, halves up.
 3. Take the higher sub-index. If rounded PM2.5 reaches 251 or PM10 reaches
-   431, display **Severe (401–500)**. The [CPCB table](https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf)
+   431, display **Severe (401-500)**. The [CPCB table](https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf)
    gives no upper concentration for that band, so a precise score would
    require an extra assumption.
 
@@ -102,12 +102,12 @@ including PM2.5 or PM10, for an official overall AQI. This dashboard has only tw
 The original [snapshot](site/data/patna.json) at commit `d6fccd3` was downloaded on
 21 December 2026 at `12:12:12.528 UTC`. The latest model hour was 17:30 IST
 (row 36, counting from zero). That hour alone had PM2.5 of 103.6 and PM10 of
-107.1 μg/m³. The estimate uses **rows 13–36 inclusive**.
+107.1 μg/m³. The estimate uses **rows 13-36 inclusive**.
 
 | Pollutant | 24-hour mean (μg/m³) | Rounded | Sub-index calculation |
 | --- | ---: | ---: | --- |
-| PM2.5 | 3,177.1 ÷ 24 = 132.379… | 132 | 301 + (132 − 121) × 99 ÷ 129 → **309** |
-| PM10 | 3,276 ÷ 24 = 136.5 | 137 | 101 + (137 − 101) × 99 ÷ 149 → **125** |
+| PM2.5 | 3,177.1 ÷ 24 = 132.379… | 132 | 301 + (132 - 121) × 99 ÷ 129 → **309** |
+| PM10 | 3,276 ÷ 24 = 136.5 | 137 | 101 + (137 - 101) × 99 ÷ 149 → **125** |
 
 The higher score gives **309, Very Poor**. This is a historical example.
 The [independent test](test/saved-aqi.test.mjs) checks whichever file is
@@ -185,4 +185,4 @@ information (2026) via [Open-Meteo](https://open-meteo.com/). We converted times
 to IST, averaged particle concentrations and estimated AQI. Neither the European
 Commission nor ECMWF is responsible for any use of these data.
 
-**Author** — Nitesh Kumar (GitHub [Niteshkumarxyz](https://github.com/Niteshkumarxyz))
+**Author** Nitesh Kumar (GitHub [Niteshkumarxyz](https://github.com/Niteshkumarxyz))

@@ -1,6 +1,6 @@
 # Patna Air Quality Dashboard | Plan
 
-**Stages 1–2 cover research and planning only.** Everything below about software, tests and deployment is proposed. [Understand](docs/UNDERSTAND.md) records the live sample, sources, bilingual disclosure, health guidance and numerical conventions.
+**Stages 1-2 cover research and planning only.** Everything below about software, tests and deployment is proposed. [Understand](docs/UNDERSTAND.md) records the live sample, sources, bilingual disclosure, health guidance and numerical conventions.
 
 ## Architecture
 
@@ -29,10 +29,10 @@ A scheduled Node 24 job downloads one Patna forecast into the Pages runner's che
 
 ### What visitors see
 
-1. **Now / अभी** — Patna, estimated Indian AQI and category, general and higher-risk advice, hourly PM values with units, and clearly distinct model and download times. Keep the PM-only model disclosure and source links visible beside the result. Offer an English / हिन्दी switch and update the page language, accessible names and all messages together.
-2. **Next 48 hours / अगले 48 घंटे** — Select the latest sample at or before the browser clock as T. Show T+1 through T+48 hours in chronological order with IST date and time, hourly PM and the rolling estimate ending at each point. Use epoch arithmetic and format in `Asia/Kolkata`. Preserve minutes across midnight. Use the [calculation rules](docs/UNDERSTAND.md#proposed-calculation-for-this-dashboard) for every row. Never substitute a US or European index.
-3. **Lower pollution hours / कम प्रदूषण वाले घंटे** — For each successive 24-hour block, compare hourly PM2.5. Highlight up to three times below that block's median PM2.5 with PM10 no higher than its median and rolling AQI at most 200. Sort by PM2.5, then PM10, then earlier time. Explain the comparison and keep the category and advice alongside it. This is a relative ranking, with no medical threshold implied by the median. If none qualify, say so and retain the forecast.
-4. **Saved data** — Proposed cadence is every six hours. Flag downloads older than 12 hours as stale and always show their age. Hide suggestions if stale, a read failed, coverage is incomplete or the clock appears earlier than retrieval. Show only supported estimates and mark gaps. Outside coverage, replace “now” with the last dated estimate and show forecast unavailable. Never move old data forward or label it current.
+1. **Now / अभी** - Show Patna, estimated Indian AQI and category, general and higher-risk advice, hourly PM values with units, and clearly distinct model and download times. Keep the PM-only model disclosure and source links visible beside the result. Offer an English / हिन्दी switch and update the page language, accessible names and all messages together.
+2. **Next 48 hours / अगले 48 घंटे** - Select the latest sample at or before the browser clock as T. Show T+1 through T+48 hours in chronological order with IST date and time, hourly PM and the rolling estimate ending at each point. Use epoch arithmetic and format in `Asia/Kolkata`. Preserve minutes across midnight. Use the [calculation rules](docs/UNDERSTAND.md#proposed-calculation-for-this-dashboard) for every row. Never substitute a US or European index.
+3. **Lower pollution hours / कम प्रदूषण वाले घंटे** - For each successive 24-hour block, compare hourly PM2.5. Highlight up to three times below that block's median PM2.5 with PM10 no higher than its median and rolling AQI at most 200. Sort by PM2.5, then PM10, then earlier time. Explain the comparison and keep the category and advice alongside it. This is a relative ranking, with no medical threshold implied by the median. If none qualify, say so and retain the forecast.
+4. **Saved data** - Refresh every six hours. Flag downloads older than 12 hours as stale and always show their age. Hide suggestions if stale, a read failed, coverage is incomplete or the clock appears earlier than retrieval. Show only supported estimates and mark gaps. Outside coverage, replace “now” with the last dated estimate and show forecast unavailable. Never move old data forward or label it current.
 
 ### Publication and maintenance
 

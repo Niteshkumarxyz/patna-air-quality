@@ -160,7 +160,7 @@ the original data timestamps and never force-push.
 - [ ] Check source links, data year, changes, disclaimer and licences. Inspect
   browser requests for same-origin assets only. Review the diff for unrelated
   files, credentials or personal information and update the [changelog](../CHANGELOG.md).
-- [ ] **Stage 7 onward** — Check workflow permissions and artifact contents,
+- [ ] **Stage 7 onward** - Check workflow permissions and artifact contents,
   verify the public project path and rehearse rollback.
-- [ ] **Stage 8 onward** — Observe a scheduled update and simulate a failed
+- [ ] **Stage 8 onward** - Observe a scheduled update and simulate a failed
   refresh. Confirm the previous file, timestamp and deployment survive.
