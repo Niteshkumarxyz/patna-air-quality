@@ -56,18 +56,23 @@ function history(rows, until, station) {
       rows.push({ time, pm2_5: null, pm10: null });
     }
   }
-  return Array.from({ length: 16 }, (_, index) => {
-    const date = today - (15 - index) * day;
+  const start = today - 15 * day;
+  const groups = Array.from({ length: 16 }, () => []);
+  for (const [i, row] of rows.entries()) {
+    if (row.time > until) break;
     // OpenAQ times end an interval. A midnight ending belongs to the prior day.
-    const hours = [];
-    for (const [i, row] of rows.entries()) {
-      const sample = station ? row.time - 1 : row.time;
-      if (sample >= date && sample < date + day && row.time <= until) {
-        hours.push({ ...row, ...estimateAt(rows, i, station) });
-      }
-    }
-    const daily = index < 15 && hours.length === 24 ? estimateAt(hours, 23, station) : null;
-    return { date, daily, hours };
+    const sample = station ? row.time - 1 : row.time;
+    if (sample >= start) groups[Math.floor((sample - start) / day)].push(i);
+  }
+  return groups.map((indices, index) => {
+    // Compute rolling estimates only for the day opened in hourly history.
+    return {
+      date: start + index * day,
+      daily: index < 15 && indices.length === 24 ? estimateAt(rows, indices.at(-1), station) : null,
+      get hours() {
+        return indices.map(i => ({ ...rows[i], ...estimateAt(rows, i, station) }));
+      },
+    };
   });
 }
 

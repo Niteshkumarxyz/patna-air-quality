@@ -92,6 +92,7 @@ function renderPlace() {
 }
 
 function renderPastHours() {
+  if (!view || !byId('past').open) return;
   const { hours } = view.days[selectedDay];
   text('pastCaption', `${view.record ? copy.station : copy.model} · ${copy.pastCaption}`);
   byId('pastRows').replaceChildren(...hours.map(row => {
@@ -189,6 +190,7 @@ function renderChoices() {
 }
 
 function renderTable() {
+  if (!view || !byId('hourly').open) return;
   byId('rows').replaceChildren(...view.hours.map(row => {
     const tr = document.createElement('tr');
     const heading = element('th', time(row.time));
@@ -361,6 +363,8 @@ byId('day').addEventListener('change', event => {
   renderPastHours();
 });
 byId('hour').addEventListener('input', selectHour);
+byId('past').addEventListener('toggle', renderPastHours);
+byId('hourly').addEventListener('toggle', renderTable);
 byId('retry').addEventListener('click', read);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {

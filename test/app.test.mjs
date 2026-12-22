@@ -45,7 +45,15 @@ test('switching places and languages preserves separate history and model source
   await setImmediate();
   assert.equal(node('place').children.length, 12);
   assert.equal(node('days').children.length, 15);
+  assert.equal(node('pastRows').children.length, 0);
+  assert.equal(node('rows').children.length, 0);
+  for (const id of ['past', 'hourly']) {
+    node(id).open = true;
+    node(id).dispatchEvent(new Event('toggle'));
+  }
   assert.equal(node('pastRows').children.length, 24);
+  assert.equal(node('rows').children.length, 108);
+  assert.match(node('pastCaption').textContent, /OpenAQ/);
   assert.equal(node('source').textContent, labels.en.station);
   assert.match(node('nearest').textContent, /Muradpur/);
   assert.match(node('next').textContent, /4-5 days · CAMS model/);
@@ -63,6 +71,8 @@ test('switching places and languages preserves separate history and model source
   assert.equal(node('fallback').textContent, labels.hi.far);
   assert.equal(node('source').textContent, labels.hi.model);
   assert.equal(node('observed').hidden, true);
+  assert.ok(node('pastCaption').textContent.startsWith(labels.hi.model));
+  assert.match(node('rows').children[0].children[0].textContent, /दिस/);
   assert.match(node('next').textContent, /बिहटा/);
 });
 
