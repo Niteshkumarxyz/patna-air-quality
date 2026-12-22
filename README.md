@@ -18,12 +18,14 @@ fallbacks use CAMS Global via Open-Meteo. For official AQI, visit the
 
 ## Dashboard preview
 
-These earlier v1.1 examples show the saved forecast for 21 December 2026 at 22:30 IST.
-Open either screenshot for the full-size view.
+Gandhi Maidan is selected in both views. The Muradpur station hour ending
+at 15:00 IST on 22 December 2026 gave a PM-only AQI estimate of 316.
+The chart covers 7-21 December. The gap on 14 December means there were
+too few readings. Open either screenshot for the full-size view.
 
 | Desktop in English | Mobile in Hindi |
 | --- | --- |
-| [![English dashboard showing the model estimate, advice and 48-hour chart](docs/screenshot-desktop.png)](docs/screenshot-desktop.png) | [![Hindi dashboard showing the estimate, advice and data sources](docs/screenshot-mobile.png)](docs/screenshot-mobile.png) |
+| [![English place picker, Muradpur station readings and 15-day AQI chart](docs/screenshot-desktop.png)](docs/screenshot-desktop.png) | [![Hindi place picker, Muradpur station readings and 15-day AQI chart](docs/screenshot-mobile.png)](docs/screenshot-mobile.png) |
 
 See the [mobile and desktop audit](docs/AUDIT.md) for Lighthouse scores
 and bilingual browser checks.

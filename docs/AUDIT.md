@@ -1,30 +1,52 @@
-# Dashboard audit, 21 December 2026
+# Dashboard audits, 21-22 December 2026
 
-The largest improvement came from keeping the page still while the forecast
-loaded. On mobile, cumulative layout shift fell from 0.489 to 0.000. On
-desktop it fell from 0.591 to 0.005.
+The station dashboard scored 99 for mobile performance and 100 for desktop.
+It kept the low layout shift of the earlier model-only dashboard.
 
 ## Lighthouse scores
 
-Each score is out of 100. The baseline was `6358a34` on main. The follow-up
-used `35f41ff` with the same saved forecast and model hour (22:30 IST).
+Each score is out of 100. On 21 December, the baseline (`6358a34`) and
+v1.1 (`35f41ff`) used the same saved forecast and model hour (22:30 IST).
+On 22 December, v1.2 (`3309685`) and the patched version (`0efcc33`) used
+the same six-station Pages snapshot from `2026-12-22T11:58:55.551Z`.
+Compare changes within each pair as the data and page content differ.
 
-| Category | Mobile before | Mobile after | Desktop before | Desktop after |
-| --- | ---: | ---: | ---: | ---: |
-| Performance | 79 | 100 | 78 | 100 |
-| Accessibility | 100 | 100 | 100 | 100 |
-| Best practices | 100 | 100 | 100 | 100 |
-| SEO | 90 | 100 | 90 | 100 |
-| Agentic browsing | 59 | 100 | 56 | 100 |
+| Profile and version | Performance | Accessibility | Best practices | SEO | Agentic browsing |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile baseline | 79 | 100 | 100 | 90 | 59 |
+| Mobile v1.1 | 100 | 100 | 100 | 100 | 100 |
+| Mobile v1.2 | 97 | 100 | 100 | 100 | 100 |
+| Mobile v1.2.1 | 99 | 100 | 100 | 100 | 100 |
+| Desktop baseline | 78 | 100 | 100 | 90 | 56 |
+| Desktop v1.1 | 100 | 100 | 100 | 100 | 100 |
+| Desktop v1.2 | 100 | 100 | 100 | 100 | 100 |
+| Desktop v1.2.1 | 100 | 100 | 100 | 100 | 100 |
 
-| Metric | Mobile before | Mobile after | Desktop before | Desktop after |
+| Profile and version | First contentful paint | Largest contentful paint | Total blocking time | Cumulative layout shift |
 | --- | ---: | ---: | ---: | ---: |
-| First contentful paint | 0.76 s | 0.76 s | 0.20 s | 0.26 s |
-| Largest contentful paint | 1.39 s | 1.13 s | 0.37 s | 0.31 s |
-| Total blocking time | 0 ms | 11 ms | 0 ms | 0 ms |
-| Cumulative layout shift | 0.489 | 0.000 | 0.591 | 0.005 |
+| Mobile baseline | 0.76 s | 1.39 s | 0 ms | 0.489 |
+| Mobile v1.1 | 0.76 s | 1.13 s | 11 ms | 0.000 |
+| Mobile v1.2 | 0.79 s | 1.72 s | 181 ms | 0.000 |
+| Mobile v1.2.1 | 0.78 s | 1.63 s | 116 ms | 0.000 |
+| Desktop baseline | 0.20 s | 0.37 s | 0 ms | 0.591 |
+| Desktop v1.1 | 0.26 s | 0.31 s | 0 ms | 0.005 |
+| Desktop v1.2 | 0.22 s | 0.45 s | 0 ms | 0.005 |
+| Desktop v1.2.1 | 0.22 s | 0.46 s | 0 ms | 0.005 |
 
 ## Findings and changes
+
+### Station dashboard, 22 December
+
+The browser discovered the place and station modules late and built two
+collapsed tables on every render. It also calculated rolling estimates for
+all 15 days and the partial day. Preloading both modules, grouping rows by
+IST day in one pass and waiting until a table opens cut mobile blocking
+time by 65 ms in these runs. The 15 daily bars still render immediately.
+Transfer was 50,321 bytes after the change, including 23,638 for the JSON.
+The stylesheet still blocks first paint. Desktop largest contentful paint
+varied by 0.01 s.
+
+### Model dashboard, 21 December
 
 - The disclosure and method appeared above the fold before the forecast
   arrived, then moved down. They now appear with the first result or error.
@@ -52,7 +74,12 @@ audit used the [preview server](../scripts/serve.mjs) on loopback port 8181.
 Timings vary with machine load and the saved forecast's age. No production
 deployment was measured.
 
-From the repository root, start the preview on the audit port.
+For station runs, use a disposable copy of the project. Replace only its
+`site/data/patna.json` with [the published JSON](https://niteshkumarxyz.github.io/patna-air-quality/data/patna.json).
+Run `node scripts/check-snapshot.mjs`, verify station coverage and check
+that Gandhi Maidan shows a station estimate. Hold that file fixed for both
+profiles. The published file changes over time. From the copy's repository
+root, start the preview on the audit port.
 
 ```sh
 node --input-type=module -e "import { previewServer } from './scripts/serve.mjs'; previewServer().listen(8181, '127.0.0.1')"
@@ -67,6 +94,19 @@ npx --yes lighthouse@13.9.1 http://127.0.0.1:8181/ --preset=desktop --chrome-fla
 ```
 
 ## Browser checks
+
+### Station dashboard, 22 December
+
+Headless Chrome captured the [README previews](../README.md#dashboard-preview)
+at 1280 px in English and 412 px in Hindi. Both show Muradpur's 15:00 IST
+station hour and the latest readings at 15:30 IST. Checked both languages
+at 320, 412 and 1280 px with the 24 history rows and 108 forecast rows
+expanded. No horizontal page overflow. Checked the 7-21 December IST dates,
+attribution and licence, visible Tab focus on the place picker, bilingual
+error on a blocked JSON request and recovery via Retry. No physical phone
+or native screen reader was used.
+
+### Model dashboard, 21 December
 
 In headless Chrome, English and Hindi fit at 320, 390 and 1360 CSS pixels
 without horizontal scrolling, including the expanded 48-row table. Checked
