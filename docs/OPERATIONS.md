@@ -8,26 +8,64 @@ for local use. [Monitor the live download or run a refresh](#monitor-and-rerun).
 Use a recent Node 24 (24.2 or later in the 24.x line) from the repository root.
 The commands work in PowerShell and in macOS and Linux terminals.
 
+## Station access
+
+The model and offline tests need no credentials. For a live station check,
+have a secret manager supply `OPENAQ_API_KEY` in the updater process environment.
+Do not put it in commands, files, logs or browser code. In GitHub, use
+**Settings → Secrets and variables → Actions** to configure the repository
+secret of the same name. Only the deploy job's refresh step receives it.
+The key goes only to `api.openaq.org` in the `X-API-Key` header. Redirects
+are disabled. Avoid HTTP debugging and environment dumps.
+
+A complete refresh makes 17 sequential OpenAQ v3 requests. It fetches
+[hourly data](https://docs.openaq.org/api/operations/sensor_hourly_measurements_get_v3_sensors__sensors_id__hours_get)
+for 11 sensors and [latest values](https://docs.openaq.org/resources/latest)
+for six locations. The window starts one day before the 15 complete IST days
+for rolling averages and includes the partial day. Each hours request fits
+on one page of 500. Decoded limits are 512 KiB for hourly aggregates and
+16 KiB for latest results. No retries. Space manual runs at least a minute
+apart and respect the [OpenAQ rate limits](https://docs.openaq.org/using-the-api/rate-limits).
+
+If the key is missing, expect zero stations. A request failure omits that
+station. HTTP 401, 403 or 429 stops further station requests. The updater
+reports partial availability without upstream details. The site labels
+fallbacks and still publishes both models. It never mixes old station records
+into a new download.
+
+For a keyed live check, run a refresh below. Expect six stations if all are
+reporting. Check [IDs and coordinates](PLACES.md), latest timestamps and
+hourly gaps against OpenAQ Explorer. Verify the PM2.5-only label at Patna
+Junction and the Bihta distance warning. If coverage falls, check key
+availability, service status, rate limits, changed sensor IDs, units and
+periods. Wait before retrying. A station sub-index needs 16 valid hours in
+24, independently per pollutant. CAMS requires 24 for both. See the
+[method](../README.md#how-the-estimate-works).
+
 ## Refresh a local copy
 
 1. Check the computer's date and time. Keep a copy of any unsaved work and note
    the current `fetchedAt` using the [file check](#check-the-saved-file).
    If you want to try a refresh without changing your checkout, work in a copy.
-2. Run one updater at a time. This command makes a real network request and
+2. Run one updater at a time. This command makes real network requests and
    replaces [the local forecast](../site/data/patna.json) on success.
 
    ```sh
    node scripts/refresh.mjs
    ```
 
-3. Expect `Saved 120 hours for Patna at` followed by a UTC timestamp and exit
+3. Expect `Saved N hours for Patna at` with the actual count, UTC timestamp and exit
    status 0. [Check the file](#check-the-saved-file) again, then reload the
    [local preview](../README.md#quick-start) and compare its download time in
    IST (UTC+05:30). A new download can contain the same model values.
    The command neither commits nor publishes the file.
 
-The updater makes [one fixed Patna request](UNDERSTAND.md#one-live-request)
-with a 20-second timeout. It validates the previous file if present, checks
+The updater requests CAMS Global via [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api)
+at central Patna and Bihta with `past_days=16`, `forecast_days=7`, GMT Unix
+seconds and both PM series. The API window allows for an incomplete final UTC
+day. CAMS Global typically supplies the next 4-5 days. Only trailing pairs
+of nulls are trimmed. Each request has a 20-second timeout. Both model
+requests must succeed. The updater validates the previous file if present, checks
 the new data in memory, writes a temporary sibling and renames it into place.
 A missing file can be seeded on the first successful run.
 
@@ -41,12 +79,13 @@ node scripts/check-snapshot.mjs
 node --test test/saved-aqi.test.mjs
 ```
 
-- The first line of output gives `fetchedAt`, the row count and the first and
-  last UTC times. Expect 120 hourly samples from 00:00 on the day before
-  retrieval through 23:00 three days after retrieval, by UTC date. The validator
-  checks the schema, sources, Patna grid, units, timestamps and particle values.
-- The test should pass for all 120 rows. The first 23 lack a full day of history.
-  The remaining 97 should match the independent formulas.
+- The checker prints the UTC retrieval time, counts and limits for central
+  Patna and Bihta, then the station count. It validates the saved schema,
+  timestamps, units, grid and PM values and independently recomputes each
+  model AQI after the first 23 hours. Version 2 includes `bihta` and a
+  `stations` array. The original version 1 single-grid sample remains readable
+  for migration. A new refresh always writes version 2.
+- The second command checks the independent formulas on synthetic data.
 - **A valid file can be stale.** Compare `fetchedAt` with the current UTC time
   and the previous download. More than 12 hours old means stale. A future time
   warrants a clock check. Neither check can detect plausible but incorrect
@@ -71,10 +110,10 @@ validation error can come from the previous file or the new response.
 | `Unexpected forecast response` | The API reported an error or a conflicting model domain. Verify `cams_global` and check for a service change. |
 | `Unexpected timezone or units` | Expect GMT, zero offset, Unix seconds and both PM series in μg/m³. Compare the query and response with the API specification. |
 | `Incomplete series: time`, `pm2_5` or `pm10` | A source array is missing or has the wrong length. Wait for a complete forecast and retry. |
-| `Unexpected forecast metadata` | Check the saved version (1), domain, requested coordinates, GMT, units and source links against [the validator](../site/js/snapshot.js). Restore a compatible, verified file. |
+| `Unexpected forecast metadata` | Check the saved version (2), domain, requested coordinates, GMT, units and source links against [the validator](../site/js/snapshot.js). Restore a compatible, verified file. |
 | `Grid point outside Patna` | A returned coordinate is missing, invalid or more than 0.25° from the requested latitude or longitude. Check the city point and model grid before retrying. |
 | `Invalid or older download` | The timestamp is invalid or predates the saved download. Check the computer's UTC time and the previous file. Correct the clock or restore a verified copy. Never edit the timestamp to force acceptance. |
-| `Incomplete forecast` or `Insufficient coverage` | Expect exactly 120 rows, including at least 23 prior and 48 future hours around retrieval. Check the UTC date and request window. Retry with a complete window. |
+| `Incomplete forecast` or `Insufficient coverage` | Expect 552 hourly slots per response starting 16 UTC dates before retrieval and at least 48 future hours with values after trimming. Check the UTC date and request window. Retry with a complete window. |
 | `Invalid forecast row N` | Inspect zero-based row N for a wrong UTC start, gap, duplicate, null, negative, non-finite or excessively large PM value. Check for a UTC midnight rollover and retry. Never fill gaps with zeros. |
 | File read, directory, write, rename or cleanup error | Check permissions, disk space, locks and whether `site/data/` is a directory. Stop other writers. After checking the saved file, remove only a confirmed leftover updater temporary file and retry. |
 
@@ -106,7 +145,7 @@ the actual download date and any warnings.
    checks out the same commit, sets up Node 24 and runs `node scripts/refresh.mjs`.
    It runs [both saved-file checks](#check-the-saved-file) on the new
    `site/data/patna.json` in that checkout, then uploads only `site/` and
-   deploys it to `github-pages`. A failed test, refresh or check fails the
+   deploys it to `github-pages`. A failed test, model refresh or saved-file check fails the
    run before upload and leaves the previous site and download time live.
 4. Both jobs have `contents: read` and discard checkout credentials. Only
    deploy gets `pages: write` and `id-token: write`. The workflow never
@@ -153,8 +192,11 @@ the original data timestamps and never force-push.
 - [ ] Check the [preview](../README.md#quick-start) in English and Hindi at
   320 px, desktop width and 200% zoom. Test keyboard focus, slider, table,
   screen reader output and labels without colour.
-- [ ] Verify 48 future IST hours across midnight on fresh data, PM units,
+- [ ] Verify the 15 complete IST days, actual forecast end, PM units,
   category, both advice sections, model time, download age and CPCB disclosure.
+- [ ] Check nearest stations, negative and missing hours, station-unavailable
+  fallback, PM2.5-only labels, latest reading times and attribution. Confirm
+  only the refresh step has the OpenAQ secret and no key enters the artifact.
 - [ ] In a disposable copy, check stale, partial, expired and failed reads,
   Retry and tab resume. Verify warnings, hidden comparisons and retained credits.
 - [ ] Check source links, data year, changes, disclaimer and licences. Inspect

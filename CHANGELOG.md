@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Added a bilingual picker for 12 Patna places with nearest-station distances,
+  15 daily AQI estimates, hourly history and a CAMS model forecast for the
+  next 4-5 days. Bihta has its own model point.
+- Added six CPCB stations via OpenAQ with separate latest readings and a
+  minimum of 16 valid hours per station pollutant. Model estimates still
+  require all 24 hours. See [locations and sensors](docs/PLACES.md).
+- Scoped the optional OpenAQ secret to refresh. Station failures allow
+  labelled model fallback. Either model failure stops publication.
+- Added offline coverage for missing hours, place selection, API failures,
+  secret exclusion and both languages. Updated the saved model sample.
+
 ## 1.1.0 - 2026-12-21
 
 - Added social previews, a canonical URL, local icons and a web app manifest.
