@@ -64,6 +64,35 @@ These figures assume evenly spaced scheduled runs. Delayed runs, pushes,
 manual checks and other users of the same quota add to peak usage.
 Page views use only the saved JSON and cost no provider requests.
 
+## Codex health check
+
+Ask Codex to run `$patna-health-check` from the repository root. The
+[project skill](../.agents/skills/patna-health-check/SKILL.md) follows the
+[Codex skill guide](https://developers.openai.com/codex/skills/). To run the
+same checks directly, use Node 24.
+
+```sh
+node --test
+node scripts/health-check.mjs
+```
+
+The first command is offline. The second refreshes a temporary copy of
+the saved sample, reads it back and removes the copy. It also fetches the
+public Pages JSON independently. Both snapshots must pass schema validation
+and the independent AQI check for both grids. A failed check, a future live
+timestamp or live data over 12 hours old returns a nonzero status. Review
+station counts separately. Fewer than six records can indicate partial
+coverage even when the models pass. A station record may have hourly gaps.
+Only the updater uses the optional key from [station access](#station-access).
+
+On 22 December 2026, the skill ran on Node 24.13.0. All 83 tests passed
+with no skips on rerun outside the sandbox, which had blocked the junction
+test. At `12:36:22.634 UTC`, the published file from `11:58:55.551 UTC`
+was 37 minutes 27 seconds old and contained **6 of 6 stations**. The
+temporary refresh at `12:36:21.951 UTC` was keyless, so it contained
+0 of 6 stations. Both checks validated 505 hours each for Patna and Bihta.
+The checkout sample and the deployment were unchanged.
+
 ## Refresh a local copy
 
 1. Check the computer's date and time. Keep a copy of any unsaved work and note
