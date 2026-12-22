@@ -46,6 +46,8 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/refresh.mjs
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
       - run: node scripts/check-snapshot.mjs
       - run: node --test test/saved-aqi.test.mjs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

@@ -1,4 +1,5 @@
 import { HOUR, validPM } from './aqi.js';
+import { validateStations } from './stations.js';
 import { patna, bihta } from './places.js';
 
 export const sources = Object.freeze({
@@ -26,7 +27,12 @@ export function validateSnapshot(snapshot, previous) {
 
   const hour = Math.floor(retrieved / 1000 / HOUR) * HOUR;
   checkModel(snapshot, patna, hour, snapshot.version === 1);
-  if (snapshot.version === 2) checkModel(snapshot.bihta, bihta, hour, false);
+  if (snapshot.version === 2) {
+    checkModel(snapshot.bihta, bihta, hour, false);
+    validateStations(snapshot.stations, retrieved / 1000);
+  } else if (snapshot.stations || snapshot.bihta) {
+    throw new Error('Unexpected legacy metadata');
+  }
   return snapshot;
 }
 
@@ -79,6 +85,7 @@ function model(response, requested) {
 export function normalize(response, fetchedAt, second, previous) {
   return validateSnapshot({
     version: 2,
+    stations: [],
     fetchedAt,
     ...model(response, patna),
     bihta: model(second, bihta),

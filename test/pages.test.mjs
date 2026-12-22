@@ -53,6 +53,7 @@ test('deploy refreshes and checks the same checkout before uploading only site/'
     '- uses: actions/checkout', '  with:', '    persist-credentials: false',
     '- uses: actions/setup-node', '  with:', '    node-version: 24',
     '- run: node scripts/refresh.mjs',
+    '  env:', '    OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}',
     '- run: node scripts/check-snapshot.mjs',
     '- run: node --test test/saved-aqi.test.mjs',
     '- uses: actions/configure-pages',

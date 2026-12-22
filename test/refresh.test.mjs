@@ -11,7 +11,7 @@ async function setup(t) {
   const directory = await mkdtemp(join(tmpdir(), 'patna-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const path = join(directory, 'patna.json');
-  const options = { path, clock: () => now * 1000, request: async url => Response.json(responseData(url)) };
+  const options = { path, env: {}, clock: () => now * 1000, request: async url => Response.json(responseData(url)) };
   await refresh(options);
   const original = await readFile(path);
   const { mtimeMs } = await stat(path);

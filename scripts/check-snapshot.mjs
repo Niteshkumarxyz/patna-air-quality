@@ -10,3 +10,4 @@ for (const { rows } of [data, data.bihta].filter(Boolean)) {
   const last = new Date(rows.at(-1).time * 1000).toISOString();
   console.log(data.fetchedAt, rows.length, 'hours', first, 'to', last);
 }
+console.log(data.stations?.length ?? 0, 'of 6 stations available');
