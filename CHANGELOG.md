@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-22
 
 - Added a bilingual picker for 12 Patna places with nearest-station distances,
   15 daily AQI estimates, hourly history and a CAMS model forecast for the
