@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1 - 2026-12-22
+
+- Scheduled hourly Pages refreshes at minute 17 UTC and documented the
+  [request budget](docs/OPERATIONS.md#hourly-request-budget).
+- Preloaded the station and place modules and deferred hourly table work.
+  Updated the [Lighthouse results](docs/AUDIT.md) and [English and Hindi
+  screenshots](README.md#dashboard-preview) with a six-station snapshot.
+- Added a [Codex health check](docs/OPERATIONS.md#codex-health-check) for
+  offline tests, temporary refresh validation, station coverage and live age.
+
 ## 1.2.0 - 2026-12-22
 
 - Added a bilingual picker for 12 Patna places with nearest-station distances,
