@@ -1,5 +1,6 @@
 import { bands, severeRange } from './aqi.js';
-import { forecast, istFormatter } from './forecast.js';
+import { places } from './places.js';
+import { placeView, istFormatter } from './forecast.js';
 import { sources, validateSnapshot } from './snapshot.js';
 import { labels } from './labels.js';
 
@@ -18,6 +19,8 @@ function link(url, title) {
   return anchor;
 }
 
+let place = places[0];
+let selectedDay = 14;
 let language = 'en';
 let copy = labels.en;
 let date = istFormatter(language);
@@ -54,17 +57,100 @@ function credits() {
     link(sources.licence, 'CC BY 4.0'), '. ' + copy.changes);
 }
 
+function basis(row) {
+  if (row.means?.pm10 === null) return ' · ' + copy.only('PM2.5');
+  if (row.means?.pm2_5 === null) return ' · ' + copy.only('PM10');
+  return '';
+}
+
+function options(id, items, selected) {
+  byId(id).replaceChildren(...items.map((title, index) => {
+    const option = element('option', title);
+    option.value = String(index);
+    option.selected = index === selected;
+    return option;
+  }));
+}
+
+function renderPlace() {
+  const { station, km, nearby, record, measured } = view;
+  const available = places.filter(item => !item.isBihta || snapshot.bihta);
+  options('place', available.map(item => item[language]), available.indexOf(place));
+  text('nearest', copy.nearest(station[language], km.toFixed(1)));
+  text('fallback', !nearby ? copy.far : !record ? copy.fallback : !measured ? copy.insufficient : '');
+  text('source', (measured ? copy.station : copy.model) + basis(view.current));
+  const readings = [];
+  if (record) {
+    for (const key of ['pm2_5', 'pm10']) {
+      const reading = record.latest[key];
+      if (reading) readings.push(`${key === 'pm10' ? 'PM10' : 'PM2.5'} ${reading.value} μg/m³ · ${fullTime(reading.time)}`);
+    }
+  }
+  byId('observed').hidden = !record;
+  text('observed', record ? `${copy.station} · ${copy.latest} · ${readings.join(' / ') || copy.missing}` : '');
+  text('next', `${copy.next} · ${copy.model} · ${place.isBihta ? place[language] : copy.city}`);
+}
+
+function renderPastHours() {
+  const { hours } = view.days[selectedDay];
+  text('pastCaption', `${view.record ? copy.station : copy.model} · ${copy.pastCaption}`);
+  byId('pastRows').replaceChildren(...hours.map(row => {
+    const tr = element('tr', '');
+    const heading = element('th', time(row.time));
+    heading.scope = 'row';
+    const cell = element('td', row.aqi ?? copy.missing);
+    if (row.category) {
+      const category = element('span', name(row) + basis(row));
+      category.dataset.level = row.category;
+      cell.append(category);
+    }
+    tr.append(heading, element('td', row.pm2_5 ?? '-'), element('td', row.pm10 ?? '-'), cell);
+    return tr;
+  }));
+  if (!hours.length) text('pastCaption', copy.missing);
+}
+
+function renderHistory() {
+  const format = new Intl.DateTimeFormat(language + '-IN', {
+    day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata',
+  });
+  const dates = view.days.map(item => format.format(item.date * 1000));
+  text('historySource', view.record ? copy.station + ' · ' + view.station[language] : copy.model + ' · ' + place[language]);
+  byId('days').replaceChildren(...view.days.slice(0, 15).map(({ daily }, i) => {
+    const item = element('li', '');
+    const bar = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    bar.setAttribute('aria-hidden', 'true');
+    if (daily) {
+      item.dataset.level = daily.category;
+      const fill = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      const severe = daily.aqi === severeRange;
+      fill.setAttribute('width', severe ? '20%' : (daily.aqi / 5) + '%');
+      fill.setAttribute('x', severe ? '80%' : '0');
+      fill.setAttribute('height', '100%');
+      bar.append(fill);
+    }
+    item.append(element('span', dates[i]), bar, element('strong', daily?.aqi ?? '-'),
+      element('span', daily ? name(daily) + basis(daily) : copy.missing));
+    return item;
+  }));
+  options('day', dates, selectedDay);
+  renderPastHours();
+}
+
 function renderCurrent() {
-  const { latest, outside, stale, clockBehind, readFailed } = view;
-  text('when', outside ? copy.last : stale || clockBehind || readFailed ? copy.saved : copy.now);
+  const { current: latest, outside, stale, clockBehind, readFailed } = view;
+  const modelTime = outside ? copy.last : stale || clockBehind || readFailed ? copy.saved : copy.now;
+  text('when', view.measured ? copy.measured : modelTime);
   text('model', fullTime(latest.time));
   byId('model').dateTime = new Date(latest.time * 1000).toISOString();
   text('score', latest.aqi);
   byId('score').classList.toggle('range', latest.aqi === severeRange);
   text('category', name(latest));
   byId('category').dataset.level = latest.category;
-  text('fine', latest.pm2_5);
-  text('coarse', latest.pm10);
+  text('fine', latest.pm2_5 ?? '-');
+  text('coarse', latest.pm10 ?? '-');
+  byId('fine').setAttribute('aria-label', latest.pm2_5 ?? copy.missing);
+  byId('coarse').setAttribute('aria-label', latest.pm10 ?? copy.missing);
   byId('advice').replaceChildren(advice(latest.category));
   byId('scale').replaceChildren(...bands.map(({ category, index }) => {
     const item = element('li', copy.categories[category][0]);
@@ -134,14 +220,16 @@ function selectHour() {
 }
 
 function renderChart() {
-  const visible = view.complete;
+  const visible = view.hours.length > 0;
   byId('chart').hidden = !visible;
   byId('metric').hidden = !visible;
-  byId('hourly').hidden = view.outside;
-  text('coverage', view.outside ? copy.unavailable : visible ? copy.caption : copy.incomplete);
+  byId('hourly').hidden = !visible;
+  text('coverage', !visible ? copy.unavailable : view.complete ? copy.caption : copy.incomplete);
   if (!visible) return;
 
   const values = view.hours.map(row => row[metric]);
+  const step = 600 / values.length;
+  byId('hour').max = values.length - 1;
   const graph = byId('graph');
   graph.replaceChildren();
   const maximum = metric === 'aqi' ? 500 : Math.max(1, ...values);
@@ -149,22 +237,24 @@ function renderChart() {
     const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     // For Severe, mark only the 401-500 interval above the bounded bands.
     const height = value === severeRange ? 118 * 100 / 500 : 118 * value / maximum;
-    bar.setAttribute('x', i * 12.5 + 1.25);
+    bar.setAttribute('x', (i + 0.1) * step);
     bar.setAttribute('y', value === severeRange ? 2 : 120 - height);
-    bar.setAttribute('width', 10);
+    bar.setAttribute('width', step * 0.8);
     bar.setAttribute('height', height);
     bar.setAttribute('rx', 2);
-    if (value === severeRange) bar.classList.add('severe');
+    if (metric === 'aqi') bar.dataset.level = view.hours[i].category;
     graph.append(bar);
   }
-  byId('ticks').replaceChildren(...[0, 23, 47].map(i => element('span', time(view.hours[i].time))));
+  const ticks = new Set([0, Math.floor(values.length / 2), values.length - 1]);
+  byId('ticks').replaceChildren(...Array.from(ticks, i => element('span', time(view.hours[i].time))));
   selectHour();
 }
 
 function render() {
   clearTimeout(timer);
   const now = Date.now() / 1000;
-  view = snapshot && forecast(snapshot, now, failed);
+  if (place.isBihta && !snapshot?.bihta) place = places[0];
+  view = snapshot && placeView(snapshot, place, now, failed);
   const messages = [];
   if (failed && view) messages.push(copy.failed);
   if (view?.clockBehind) messages.push(copy.behind);
@@ -187,7 +277,9 @@ function render() {
   credits();
   if (!view) return;
 
+  renderPlace();
   renderCurrent();
+  renderHistory();
   renderTable();
   renderChart();
   renderChoices();
@@ -200,7 +292,7 @@ function updateAge() {
   const minutes = Math.floor(ageSeconds / 60);
   const age = view.clockBehind ? copy.behind : copy.ago(Math.floor(minutes / 60), minutes % 60);
   text('downloaded', `${copy.downloaded} ${fullTime(Date.parse(snapshot.fetchedAt) / 1000)} · ${age}`);
-  const nextHour = 3600 - now % 3600;
+  const nextHour = 1800 - now % 1800;
   const transition = view.clockBehind ? -ageSeconds : 43200 - ageSeconds;
   const nextRender = view.stale ? nextHour : Math.min(nextHour, transition);
   const nextMinute = 60 - (ageSeconds % 60 + 60) % 60;
@@ -259,6 +351,14 @@ switchGroup('language', button => translate(button.lang));
 switchGroup('metric', button => {
   metric = button.dataset.key;
   renderChart();
+});
+byId('place').addEventListener('change', event => {
+  place = places.filter(item => !item.isBihta || snapshot.bihta)[Number(event.target.value)];
+  render();
+});
+byId('day').addEventListener('change', event => {
+  selectedDay = Number(event.target.value);
+  renderPastHours();
 });
 byId('hour').addEventListener('input', selectHour);
 byId('retry').addEventListener('click', read);

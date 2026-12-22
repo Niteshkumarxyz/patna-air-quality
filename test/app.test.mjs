@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { labels } from '../site/js/labels.js';
 import { normalize } from '../site/js/snapshot.js';
+import { fakeRequest } from '../fixtures/stations.mjs';
+import { readStations } from '../scripts/openaq.mjs';
 import { fetchedAt, now, bihtaData, responseData } from '../fixtures/patna.mjs';
 
 function page(t) {
@@ -30,6 +32,39 @@ function page(t) {
   t.after(() => { delete globalThis.document; });
   return document;
 }
+
+test('switching places and languages preserves separate history and model sources', async t => {
+  const document = page(t);
+  const node = id => document.getElementById(id);
+  t.mock.method(Date, 'now', () => now * 1000);
+  t.mock.method(globalThis, 'setTimeout', () => undefined);
+  const data = normalize(responseData(), fetchedAt, bihtaData());
+  data.stations = await readStations(fakeRequest, 'fixture', now, 20000);
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  await import('../site/js/app.js?places');
+  await setImmediate();
+  assert.equal(node('place').children.length, 12);
+  assert.equal(node('days').children.length, 15);
+  assert.equal(node('pastRows').children.length, 24);
+  assert.equal(node('source').textContent, labels.en.station);
+  assert.match(node('nearest').textContent, /Muradpur/);
+  assert.match(node('next').textContent, /4-5 days · CAMS model/);
+  assert.equal(node('graph').children.length, 108);
+  node('place').value = '2';
+  node('place').dispatchEvent(new Event('change'));
+  assert.match(node('source').textContent, /PM2.5 only/);
+  assert.equal(node('coarse').textContent, '-');
+  node('place').value = '5';
+  node('place').dispatchEvent(new Event('change'));
+  const language = node('language');
+  language.lang = 'hi';
+  language.closest = () => language;
+  language.dispatchEvent(new Event('click'));
+  assert.equal(node('fallback').textContent, labels.hi.far);
+  assert.equal(node('source').textContent, labels.hi.model);
+  assert.equal(node('observed').hidden, true);
+  assert.match(node('next').textContent, /बिहटा/);
+});
 
 test('resuming during the first read keeps the loading notice until the response arrives', async t => {
   const document = page(t);

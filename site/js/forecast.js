@@ -1,4 +1,6 @@
 import { estimateAt, HOUR } from './aqi.js';
+import { nearest } from './places.js';
+import { day, midnightIST } from './stations.js';
 
 export function istFormatter(language, options) {
   return new Intl.DateTimeFormat(`${language}-IN`, {
@@ -35,13 +37,52 @@ export function forecast(snapshot, now, readFailed = false) {
   }
 
   const latest = point(outside ? rows.length - 1 : current);
-  const hours = outside ? [] : Array.from({ length: 48 }, (_, i) => {
-    const time = latest.time + (i + 1) * HOUR;
-    return point(current + i + 1) ?? { time, aqi: null };
-  });
-  const complete = !outside && hours.every(row => row.aqi !== null);
+  const count = Math.min(120, rows.length - current - 1);
+  const hours = outside ? [] : Array.from({ length: count }, (_, i) => point(current + i + 1));
+  const complete = hours.length >= 48;
   const suggestions = complete && !stale && !clockBehind && !readFailed
-    ? [lowerHours(hours.slice(0, 24)), lowerHours(hours.slice(24))]
+    ? [lowerHours(hours.slice(0, 24)), lowerHours(hours.slice(24, 48))]
     : null;
   return { age, stale, clockBehind, readFailed, outside, latest, hours, complete, suggestions };
+}
+
+function history(rows, until, station) {
+  const today = midnightIST(until);
+  // The tab can cross IST midnight between downloads. Count only reported
+  // samples, even if the saved series ends before the final slot of the day.
+  if (station && rows.at(-1).time < today) {
+    rows = [...rows];
+    for (let time = rows.at(-1).time + HOUR; time <= today; time += HOUR) {
+      rows.push({ time, pm2_5: null, pm10: null });
+    }
+  }
+  return Array.from({ length: 16 }, (_, index) => {
+    const date = today - (15 - index) * day;
+    // OpenAQ times end an interval. A midnight ending belongs to the prior day.
+    const hours = [];
+    for (const [i, row] of rows.entries()) {
+      const sample = station ? row.time - 1 : row.time;
+      if (sample >= date && sample < date + day && row.time <= until) {
+        hours.push({ ...row, ...estimateAt(rows, i, station) });
+      }
+    }
+    const daily = index < 15 && hours.length === 24 ? estimateAt(hours, 23, station) : null;
+    return { date, daily, hours };
+  });
+}
+
+export function placeView(snapshot, place, now, failed) {
+  const { station, nearby, km } = nearest(place);
+  const record = nearby && snapshot.stations?.find(item => item.id === station.id);
+  const model = place.isBihta ? snapshot.bihta : snapshot;
+  const view = forecast({ rows: model.rows, fetchedAt: snapshot.fetchedAt }, now, failed);
+  const saved = Date.parse(snapshot.fetchedAt) / 1000;
+  const until = view.outside || view.clockBehind || view.stale ? saved : now;
+  const days = history(record ? record.rows : model.rows, until, Boolean(record));
+  const index = record ? record.rows.findLastIndex(row =>
+    row.time <= until && (row.pm2_5 !== null || row.pm10 !== null)) : -1;
+  const estimate = index >= 0 && until - record.rows[index].time <= 12 * HOUR
+    ? estimateAt(record.rows, index, true) : null;
+  const current = estimate ? { ...record.rows[index], ...estimate } : view.latest;
+  return { ...view, days, station, nearby, km, record, current, measured: Boolean(estimate) };
 }

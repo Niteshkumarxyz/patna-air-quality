@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Patna air quality</title>
-  <meta name="description" content="Check Patna's model-based PM2.5 and PM10 AQI estimate and 48-hour forecast in English or Hindi. See hourly trends in IST and links to official CPCB readings.">
+  <meta name="description" content="Explore 15 days of Patna air quality and the next 4-5 days of CAMS model forecasts in English and Hindi.">
   <link rel="canonical" href="https://niteshkumarxyz.github.io/patna-air-quality/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://niteshkumarxyz.github.io/patna-air-quality/">
   <meta property="og:title" content="Patna Air Quality Dashboard">
-  <meta property="og:description" content="Compare model-based AQI estimates for Patna over the next 48 hours. Based on PM2.5 and PM10 only.">
+  <meta property="og:description" content="Compare PM-only AQI estimates across Patna with station history and the next 4-5 days of CAMS model data.">
   <meta property="og:image" content="https://niteshkumarxyz.github.io/patna-air-quality/og-image.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
   <meta property="og:image:alt" content="Patna Air Quality Dashboard. PM2.5 and PM10 AQI estimate above an illustration of the Patna riverfront.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Patna Air Quality Dashboard">
-  <meta name="twitter:description" content="Compare model-based AQI estimates for Patna over the next 48 hours. Based on PM2.5 and PM10 only.">
+  <meta name="twitter:description" content="Compare PM-only AQI estimates across Patna with station history and the next 4-5 days of CAMS model data.">
   <meta name="twitter:image" content="https://niteshkumarxyz.github.io/patna-air-quality/og-image.png">
   <meta name="twitter:image:alt" content="Patna Air Quality Dashboard. PM2.5 and PM10 AQI estimate above an illustration of the Patna riverfront.">
   <meta name="theme-color" content="#00695f">
@@ -62,6 +62,14 @@
       <button id="retry" hidden data-text="retry"></button>
     </div>
     <div id="dashboard" hidden>
+      <div class="picker">
+        <label for="place" data-text="place"></label>
+        <select id="place"></select>
+        <div role="status">
+          <p id="nearest"></p>
+          <p id="fallback"></p>
+        </div>
+      </div>
       <div class="panels">
         <section class="card current" aria-labelledby="when">
           <div class="scene">
@@ -105,13 +113,14 @@
               <path stroke="#743e32" stroke-width="2" d="M376 222l17 14"/>
             </svg>
             <div class="time"><h2 id="when"></h2><time id="model"></time></div>
-            <p class="eyebrow" data-text="estimate"></p>
+            <p class="eyebrow"><span data-text="estimate"></span><br><span id="source"></span></p>
             <div class="reading"><strong id="score"></strong><span class="badge" id="category"></span></div>
             <dl id="particles">
               <div><dt>PM2.5</dt><dd><strong id="fine"></strong> μg/m³</dd></div>
               <div><dt>PM10</dt><dd><strong id="coarse"></strong> μg/m³</dd></div>
             </dl>
           </div>
+          <p class="small" id="observed"></p>
           <ol id="scale"></ol>
         </section>
         <section class="card inset health">
@@ -129,12 +138,39 @@
     <aside class="disclosure small" id="disclosure" hidden>
       <p><span data-text="disclosure"></span> <a href="https://airquality.cpcb.gov.in/ccr/all-india-aqi-portal" data-text="official"></a></p>
       <p id="credits"></p>
+      <p><span data-text="owner"></span> <a href="https://cpcb.nic.in/">CPCB</a> ·
+        <span data-text="operator"></span> <a href="https://bspcb.bihar.gov.in/">BSPCB</a> ·
+        <a href="https://openaq.org/" data-text="host"></a> ·
+        <a href="https://docs.openaq.org/about/terms" data-text="terms"></a>
+      </p>
     </aside>
     <div id="outlook" hidden>
+      <section class="card inset history" aria-labelledby="history">
+        <div class="bar">
+          <h2 id="history" data-text="history"></h2>
+          <strong id="historySource"></strong>
+        </div>
+        <p class="small" data-text="dailyNote"></p>
+        <ol id="days"></ol>
+        <details id="past">
+          <summary data-text="hourlyHistory"></summary>
+          <label for="day" data-text="day"></label>
+          <select id="day"></select>
+          <table>
+            <caption class="small" id="pastCaption"></caption>
+            <thead><tr>
+              <th scope="col" data-text="time"></th>
+              <th scope="col">PM2.5</th><th scope="col">PM10</th>
+              <th scope="col" data-text="aqi"></th>
+            </tr></thead>
+            <tbody id="pastRows"></tbody>
+          </table>
+        </details>
+      </section>
       <div class="panels">
         <section class="card inset forecast">
           <div class="bar">
-            <h2 data-text="next"></h2>
+            <h2 id="next"></h2>
             <div class="switch" role="group" id="metric">
               <button data-key="pm2_5" aria-pressed="true">PM2.5</button>
               <button data-key="pm10" aria-pressed="false">PM10</button>
@@ -146,7 +182,7 @@
             <output for="hour" id="selected"></output>
             <div class="plot">
               <svg id="graph" aria-hidden="true" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
-              <input type="range" id="hour" min="0" max="47" value="0">
+              <input type="range" id="hour" min="0" value="0">
             </div>
             <div class="ticks small" id="ticks"></div>
           </div>

@@ -1,18 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forecast, istFormatter } from '../site/js/forecast.js';
+import { forecast, istFormatter, placeView } from '../site/js/forecast.js';
+import { places } from '../site/js/places.js';
+import { readStations } from '../scripts/openaq.mjs';
+import { fakeRequest } from '../fixtures/stations.mjs';
 import { normalize } from '../site/js/snapshot.js';
 import { now, fetchedAt, bihtaData, responseData } from '../fixtures/patna.mjs';
 
 const snapshot = () => normalize(responseData(), fetchedAt, bihtaData());
 
-test('T changes on the hour, with T+48 included and T+49 excluded', () => {
+test('15 complete IST dates use daily concentrations, including the right side of midnight', async () => {
+  const data = snapshot();
+  const lastMidnight = Date.UTC(2026, 11, 20, 18, 30) / 1000;
+  const yesterday = lastMidnight - 86400;
+  const first = data.rows.findIndex(row => row.time > yesterday);
+  data.rows[first - 1].pm2_5 = 999;
+  data.rows[first + 24].pm2_5 = 999;
+  const history = placeView(data, places[0], now).days;
+  assert.equal(history.filter(item => item.daily).length, 15);
+  assert.equal(history[14].date, yesterday);
+  assert.equal(history[14].daily.means.pm2_5, 35);
+  assert.equal(history[15].daily, null);
+  assert.equal(history[14].hours[0].time, yesterday + 1800);
+
+  data.stations = await readStations(fakeRequest, 'fixture', now, 20000);
+  const muradpur = data.stations.find(record => record.id === 10670);
+  for (const row of muradpur.rows) row.time -= 1800;
+  const measured = placeView(data, places[0], now);
+  assert.ok(measured.measured);
+  assert.equal(measured.days[14].hours.at(-1).time, lastMidnight);
+  assert.equal(measured.days[14].hours.length, 24);
+  assert.equal(measured.days[14].daily.means.pm10, 70);
+  for (const row of muradpur.rows.slice(-24)) row.pm2_5 = row.pm10 = null;
+  const gap = placeView(data, places[0], now);
+  assert.equal(gap.measured, false);
+  assert.equal(gap.current.aqi, gap.latest.aqi);
+  assert.ok(gap.record);
+  assert.equal(gap.hours[0].time, now + 3600);
+});
+
+test('Bihta uses its own model grid, and no forecast exceeds five days', () => {
+  const data = snapshot();
+  for (const row of data.bihta.rows) row.pm10 = 400;
+  const view = placeView(data, places.find(place => place.isBihta), now);
+  assert.equal(view.nearby, false);
+  assert.equal(view.current.pm10, 400);
+  assert.equal(view.days[0].daily.means.pm10, 400);
+  assert.equal(view.hours[0].pm10, 400);
+  assert.equal(forecast(data, now - 86400).hours.length, 120);
+});
+
+test('T changes on the hour, all supported hours appear and only 48 affect suggestions', () => {
   const data = snapshot();
   const { latest, hours } = forecast(data, now);
   assert.equal(forecast(data, now - 1).latest.time, now - 3600);
   assert.equal(latest.time, now);
   assert.deepEqual(hours.map(row => row.time),
-    Array.from({ length: 48 }, (_, i) => now + (i + 1) * 3600));
+    Array.from({ length: 108 }, (_, i) => now + (i + 1) * 3600));
   const beyond = data.rows.find(row => row.time === now + 49 * 3600);
   beyond.pm2_5 = 0;
   beyond.pm10 = 0;
@@ -48,7 +92,7 @@ test('a future download suppresses comparisons until the clock catches up', () =
   assert.equal(view.clockBehind, true);
   assert.equal(view.stale, false);
   assert.equal(view.suggestions, null);
-  assert.equal(view.hours.length, 48);
+  assert.equal(view.hours.length, 108);
   assert.equal(forecast(data, now + 1).clockBehind, false);
   assert.deepEqual(forecast(data, now + 1).suggestions, [[], []]);
 });
@@ -61,7 +105,7 @@ test('comparisons remain available at 12 hours and stop when stale or a reread f
   assert.equal(forecast(data, now + 43201).stale, true);
   for (const view of [forecast(data, now + 43201), forecast(data, now, true)]) {
     assert.equal(view.suggestions, null);
-    assert.equal(view.hours.length, 48);
+    assert.ok(view.hours.length >= 48);
   }
 });
 
@@ -70,7 +114,7 @@ test('gaps and expiry keep only supported estimates', () => {
   const last = data.rows.at(-1).time;
   const partial = forecast(data, last - 3600);
   assert.equal(partial.hours[0].time, last);
-  assert.equal(partial.hours[1].aqi, null);
+  assert.equal(partial.hours.length, 1);
   assert.equal(partial.suggestions, null);
   for (const outside of [last + 3600, data.rows[0].time]) {
     const view = forecast(data, outside);
