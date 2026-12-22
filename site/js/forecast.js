@@ -71,6 +71,17 @@ function history(rows, until, station) {
   });
 }
 
+function latestStationEstimate(rows, until) {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    if (row.time < until - 12 * HOUR) break;
+    if (row.time > until || (row.pm2_5 === null && row.pm10 === null)) continue;
+    const estimate = estimateAt(rows, i, true);
+    if (estimate) return { ...row, ...estimate };
+  }
+  return null;
+}
+
 export function placeView(snapshot, place, now, failed) {
   const { station, nearby, km } = nearest(place);
   const record = nearby && snapshot.stations?.find(item => item.id === station.id);
@@ -79,10 +90,7 @@ export function placeView(snapshot, place, now, failed) {
   const saved = Date.parse(snapshot.fetchedAt) / 1000;
   const until = view.outside || view.clockBehind || view.stale ? saved : now;
   const days = history(record ? record.rows : model.rows, until, Boolean(record));
-  const index = record ? record.rows.findLastIndex(row =>
-    row.time <= until && (row.pm2_5 !== null || row.pm10 !== null)) : -1;
-  const estimate = index >= 0 && until - record.rows[index].time <= 12 * HOUR
-    ? estimateAt(record.rows, index, true) : null;
-  const current = estimate ? { ...record.rows[index], ...estimate } : view.latest;
+  const estimate = record ? latestStationEstimate(record.rows, until) : null;
+  const current = estimate ?? view.latest;
   return { ...view, days, station, nearby, km, record, current, measured: Boolean(estimate) };
 }

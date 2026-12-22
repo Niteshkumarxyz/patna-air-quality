@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { HOUR } from '../site/js/aqi.js';
 import { forecast, istFormatter, placeView } from '../site/js/forecast.js';
 import { places } from '../site/js/places.js';
 import { readStations } from '../scripts/openaq.mjs';
@@ -37,6 +38,26 @@ test('15 complete IST dates use daily concentrations, including the right side o
   assert.equal(gap.current.aqi, gap.latest.aqi);
   assert.ok(gap.record);
   assert.equal(gap.hours[0].time, now + 3600);
+});
+
+test('a lone reading after a ten-hour gap keeps the latest qualifying station estimate', async () => {
+  const data = snapshot();
+  data.stations = await readStations(fakeRequest, 'fixture', now, 20000);
+  const { rows } = data.stations.find(record => record.id === 10670);
+  // Reports at T-10 and T leave nine empty slots and only 15 readings at T.
+  for (const row of rows.slice(-10, -1)) row.pm2_5 = row.pm10 = null;
+
+  const view = placeView(data, places[0], now);
+  assert.equal(view.measured, true);
+  assert.equal(view.current.time, now - 10 * HOUR);
+  assert.equal(view.current.aqi, 242);
+  assert.equal(view.current.category, 'poor');
+  assert.equal(view.latest.category, 'satisfactory');
+
+  assert.equal(placeView(data, places[0], now + 2 * HOUR).measured, true);
+  const expired = placeView(data, places[0], now + 2 * HOUR + 1);
+  assert.equal(expired.measured, false);
+  assert.equal(expired.current, expired.latest);
 });
 
 test('Bihta uses its own model grid, and no forecast exceeds five days', () => {
