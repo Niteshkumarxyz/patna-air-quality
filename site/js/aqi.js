@@ -38,21 +38,27 @@ function mean(samples, pollutant) {
   return total / samples.length;
 }
 
-export function estimateAt(rows, end) {
+export function estimateAt(rows, end, station = false) {
   if (!Number.isInteger(end) || end < 23 || end >= rows.length) return null;
   const samples = rows.slice(end - 23, end + 1);
   for (const [i, row] of samples.entries()) {
-    if (!Number.isSafeInteger(row?.time) || !validPM(row.pm2_5) || !validPM(row.pm10)
+    if (!Number.isSafeInteger(row?.time)
+      || ![row.pm2_5, row.pm10].every(value => validPM(value) || (station && value === null))
       || (i > 0 && row.time !== samples[i - 1].time + HOUR)) return null;
   }
 
-  const means = { pm2_5: mean(samples, 'pm2_5'), pm10: mean(samples, 'pm10') };
-  const fine = subIndex('pm2_5', means.pm2_5);
-  const coarse = subIndex('pm10', means.pm10);
-  if (fine === null || coarse === null) return null;
-  if (fine === severeRange || coarse === severeRange) {
+  const means = {};
+  const indices = [];
+  for (const key of ['pm2_5', 'pm10']) {
+    const valid = samples.filter(row => row[key] !== null);
+    means[key] = valid.length >= (station ? 16 : 24) ? mean(valid, key) : null;
+    const index = subIndex(key, means[key]);
+    if (index !== null) indices.push(index);
+  }
+  if (!indices.length) return null;
+  if (indices.includes(severeRange)) {
     return { means, aqi: severeRange, category: 'severe' };
   }
-  const aqi = Math.max(fine, coarse);
+  const aqi = Math.max(...indices);
   return { means, aqi, category: bands.find(band => aqi <= band.index[1]).category };
 }
