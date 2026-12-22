@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { forecast, istFormatter } from '../site/js/forecast.js';
 import { normalize } from '../site/js/snapshot.js';
-import { now, fetchedAt, responseData } from '../fixtures/patna.mjs';
+import { now, fetchedAt, bihtaData, responseData } from '../fixtures/patna.mjs';
 
-const snapshot = () => normalize(responseData(), fetchedAt);
+const snapshot = () => normalize(responseData(), fetchedAt, bihtaData());
 
 test('T changes on the hour, with T+48 included and T+49 excluded', () => {
   const data = snapshot();
@@ -42,7 +42,7 @@ for (const zone of ['America/Los_Angeles', 'Pacific/Auckland']) {
 }
 
 test('a future download suppresses comparisons until the clock catches up', () => {
-  const data = normalize(responseData(), new Date((now + 1) * 1000).toISOString());
+  const data = normalize(responseData(), new Date((now + 1) * 1000).toISOString(), bihtaData());
   const view = forecast(data, now);
   assert.equal(view.age, -1);
   assert.equal(view.clockBehind, true);
@@ -82,7 +82,7 @@ test('gaps and expiry keep only supported estimates', () => {
 
 test('rank separately by fine particles, coarse particles and then time', () => {
   const data = snapshot();
-  const future = data.rows.slice(37);
+  const future = data.rows.slice(397);
   [15, 15, 11, 15, 1, 15].forEach((pm, i) => { future[i].pm2_5 = pm; });
   future[1].pm10 = 40;
   future[4].pm10 = 52;
@@ -96,12 +96,12 @@ test('rank separately by fine particles, coarse particles and then time', () => 
 test('a lower hour at the PM10 median qualifies at AQI 200 but not 201', () => {
   const data = snapshot();
   for (const row of data.rows) row.pm2_5 = 90;
-  const candidate = data.rows[37];
+  const candidate = data.rows[397];
   candidate.pm2_5 = 89;
   const moderate = forecast(data, now);
   assert.equal(moderate.hours[0].aqi, 200);
   assert.deepEqual(moderate.suggestions, [[moderate.hours[0]], []]);
-  data.rows[36].pm2_5 += 13;
+  data.rows[396].pm2_5 += 13;
   const poor = forecast(data, now);
   assert.equal(poor.hours[0].aqi, 201);
   assert.deepEqual(poor.suggestions, [[], []]);
@@ -112,7 +112,7 @@ test('flat, Poor and Severe blocks have no suggestions', () => {
   assert.deepEqual(forecast(data, now).suggestions, [[], []]);
   for (const value of [105, 350]) {
     for (const row of data.rows) row.pm2_5 = value;
-    data.rows[38].pm2_5 = 10;
+    data.rows[398].pm2_5 = 10;
     assert.deepEqual(forecast(data, now).suggestions, [[], []]);
   }
 });

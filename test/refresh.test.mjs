@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { refresh } from '../scripts/refresh.mjs';
 import { normalize, validateSnapshot } from '../site/js/snapshot.js';
-import { responseData, now, fetchedAt } from '../fixtures/patna.mjs';
+import { responseData, bihtaData, now, fetchedAt } from '../fixtures/patna.mjs';
 
 async function setup(t) {
   const directory = await mkdtemp(join(tmpdir(), 'patna-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const path = join(directory, 'patna.json');
-  const options = { path, clock: () => now * 1000, request: async () => Response.json(responseData()) };
+  const options = { path, clock: () => now * 1000, request: async url => Response.json(responseData(url)) };
   await refresh(options);
   const original = await readFile(path);
   const { mtimeMs } = await stat(path);
@@ -31,9 +31,9 @@ test('seed, validate on read, refuse a rollback, then replace with newer data', 
   const { options, checkFailure, original } = await setup(t);
   const first = validateSnapshot(JSON.parse(original));
   assert.equal(first.fetchedAt, fetchedAt);
-  assert.equal(first.rows.length, 120);
-  assert.equal(first.rows[36].time, now);
-  assert.throws(() => validateSnapshot({ ...first, version: 2 }));
+  assert.equal(first.rows.length, 505);
+  assert.equal(first.rows[396].time, now);
+  assert.throws(() => validateSnapshot({ ...first, version: 3 }));
   assert.throws(() => validateSnapshot({ ...first, sources: {} }));
   assert.throws(() => validateSnapshot({ ...first, fetchedAt: 'invalid' }));
   await checkFailure({ clock: () => (now - 1) * 1000 }, /older download/);
@@ -42,10 +42,11 @@ test('seed, validate on read, refuse a rollback, then replace with newer data', 
     clock: () => (now + 1) * 1000,
     request: async (url, options) => {
       assert.equal(options.redirect, 'error');
+      const point = url.includes('84.87') ? '25.56194&longitude=84.87' : '25.5941&longitude=85.1376';
       assert.equal(url, 'https://air-quality-api.open-meteo.com/v1/air-quality'
-        + '?latitude=25.5941&longitude=85.1376&hourly=pm2_5,pm10&domains=cams_global'
-        + '&past_days=1&forecast_days=4&timezone=GMT&timeformat=unixtime');
-      return Response.json(responseData());
+        + '?latitude=' + point + '&hourly=pm2_5,pm10&domains=cams_global'
+        + '&past_days=16&forecast_days=7&timezone=GMT&timeformat=unixtime');
+      return Response.json(responseData(url));
     },
   });
   assert.ok(result.fetchedAt > first.fetchedAt);
@@ -152,8 +153,21 @@ for (const key of ['pm2_5', 'pm10']) {
       const data = responseData();
       data.hourly[key][15] = value;
       // Check non-finite inputs directly as well, before JSON turns them into null.
-      assert.throws(() => normalize(data, fetchedAt), /row 15/);
+      assert.throws(() => normalize(data, fetchedAt, bihtaData()), /row 15/);
       await checkFailure({ request: async () => Response.json(data) }, /row 15/);
     });
   }
 }
+
+test('both points trim only trailing empty hours and require full model history', async t => {
+  const { checkFailure } = await setup(t);
+  const data = bihtaData();
+  const snapshot = normalize(responseData(), fetchedAt, data);
+  assert.equal(snapshot.bihta.rows.length, 505);
+  assert.equal(snapshot.bihta.rows.at(-1).time, now + 108 * 3600);
+  for (const key of ['pm2_5', 'pm10']) data.hourly[key].fill(null, 420);
+  await checkFailure({ request: async url => Response.json(url.includes('84.87') ? data : responseData()) },
+    /Insufficient coverage/);
+  data.hourly.pm10[500] = 50;
+  assert.throws(() => normalize(responseData(), fetchedAt, data), /row 420/);
+});

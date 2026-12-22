@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { labels } from '../site/js/labels.js';
 import { normalize } from '../site/js/snapshot.js';
-import { fetchedAt, now, responseData } from '../fixtures/patna.mjs';
+import { fetchedAt, now, bihtaData, responseData } from '../fixtures/patna.mjs';
 
 function page(t) {
   const nodes = new Map();
@@ -67,10 +67,10 @@ test('explain high blocks without promoting hours and hide comparisons on failed
   t.mock.method(Date, 'now', () => now * 1000);
   t.mock.method(globalThis, 'setTimeout', () => undefined);
   const data = responseData();
-  data.hourly.pm2_5.fill(150);
-  data.hourly.pm2_5[38] = 60;
-  data.hourly.pm2_5.fill(350, 61);
-  const request = t.mock.method(globalThis, 'fetch', async () => Response.json(normalize(data, fetchedAt)));
+  data.hourly.pm2_5.fill(150, 0, 505);
+  data.hourly.pm2_5[398] = 60;
+  data.hourly.pm2_5.fill(350, 421, 505);
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json(normalize(data, fetchedAt, bihtaData())));
   await import('../site/js/app.js?comparison');
   await setImmediate();
   assert.equal(choices.children.length, 4);
@@ -85,11 +85,11 @@ test('explain high blocks without promoting hours and hide comparisons on failed
   group.dispatchEvent(new Event('click'));
   assert.equal(choices.children[1].textContent, labels.hi.polluted('बहुत खराब'));
   assert.equal(choices.children[3].textContent, labels.hi.polluted(''));
-  data.hourly.pm2_5.fill(350);
+  data.hourly.pm2_5.fill(350, 0, 505);
   document.dispatchEvent(new Event('visibilitychange'));
   await setImmediate();
   assert.equal(choices.children[1].textContent, labels.hi.polluted('गंभीर'));
-  data.hourly.pm2_5.fill(35);
+  data.hourly.pm2_5.fill(35, 0, 505);
   document.dispatchEvent(new Event('visibilitychange'));
   await setImmediate();
   assert.equal(choices.children[1].textContent, labels.hi.none);

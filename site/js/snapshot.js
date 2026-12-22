@@ -1,6 +1,6 @@
 import { HOUR, validPM } from './aqi.js';
+import { patna, bihta } from './places.js';
 
-export const patna = Object.freeze({ latitude: 25.5941, longitude: 85.1376 });
 export const sources = Object.freeze({
   cams: 'https://atmosphere.copernicus.eu/',
   openMeteo: 'https://open-meteo.com/',
@@ -8,43 +8,51 @@ export const sources = Object.freeze({
 });
 export const domain = 'cams_global';
 const units = { time: 'unixtime', pm2_5: 'μg/m³', pm10: 'μg/m³' };
-const rowCount = 120;
+const rowCount = 23 * 24;
 
 function matches(value, expected) {
   return Object.entries(expected).every(([key, item]) => value?.[key] === item);
 }
 
 export function validateSnapshot(snapshot, previous) {
-  if (snapshot?.version !== 1 || snapshot.domain !== domain || snapshot.timezone !== 'GMT'
+  if (![1, 2].includes(snapshot?.version) || snapshot.domain !== domain || snapshot.timezone !== 'GMT'
     || !matches(snapshot.requested, patna) || !matches(snapshot.sources, sources)
     || !matches(snapshot.units, units)) throw new Error('Unexpected forecast metadata');
 
-  const { fetchedAt, returned, rows } = snapshot;
-  for (const key of Object.keys(patna)) {
-    // Allow the model to select a neighbouring grid centre.
-    if (!Number.isFinite(returned?.[key]) || Math.abs(returned[key] - patna[key]) > 0.25) {
-      throw new Error('Grid point outside Patna');
-    }
-  }
+  const { fetchedAt } = snapshot;
   const retrieved = Date.parse(fetchedAt);
   if (!Number.isFinite(retrieved) || new Date(retrieved).toISOString() !== fetchedAt
     || (previous && fetchedAt < previous.fetchedAt)) throw new Error('Invalid or older download');
 
-  if (!Array.isArray(rows) || rows.length !== rowCount) throw new Error('Incomplete forecast');
   const hour = Math.floor(retrieved / 1000 / HOUR) * HOUR;
-  const yesterday = (Math.floor(hour / (24 * HOUR)) - 1) * 24 * HOUR;
+  checkModel(snapshot, patna, hour, snapshot.version === 1);
+  if (snapshot.version === 2) checkModel(snapshot.bihta, bihta, hour, false);
+  return snapshot;
+}
+
+function checkModel(data, point, hour, legacy) {
+  if (!matches(data?.requested, point)) throw new Error('Unexpected model point');
+  const { returned, rows } = data;
+  for (const key of Object.keys(point)) {
+    if (!Number.isFinite(returned?.[key]) || Math.abs(returned[key] - point[key]) > 0.25) {
+      throw new Error('Grid point outside Patna');
+    }
+  }
+  if (!Array.isArray(rows) || !rows.length || rows.length > rowCount || (legacy && rows.length !== 120)) {
+    throw new Error('Incomplete forecast');
+  }
+  const start = (Math.floor(hour / (24 * HOUR)) - (legacy ? 1 : 16)) * 24 * HOUR;
   for (const [i, row] of rows.entries()) {
-    if (row?.time !== yesterday + i * HOUR || !validPM(row.pm2_5) || !validPM(row.pm10)) {
+    if (row?.time !== start + i * HOUR || !validPM(row.pm2_5) || !validPM(row.pm10)) {
       throw new Error(`Invalid forecast row ${i}`);
     }
   }
   if (rows[0].time > hour - 23 * HOUR || rows.at(-1).time < hour + 48 * HOUR) {
     throw new Error('Insufficient coverage');
   }
-  return snapshot;
 }
 
-export function normalize(response, fetchedAt, previous) {
+function model(response, requested) {
   if (response?.error || (response?.domain !== undefined && response.domain !== domain)
     || (response?.domains !== undefined && response.domains !== domain)) {
     throw new Error('Unexpected forecast response');
@@ -57,15 +65,26 @@ export function normalize(response, fetchedAt, previous) {
       throw new Error(`Incomplete series: ${key}`);
     }
   }
+  const rows = hourly.time.map((time, i) => ({ time, pm2_5: hourly.pm2_5[i], pm10: hourly.pm10[i] }));
+  for (const [i, row] of rows.entries()) {
+    if (row.time !== rows[0].time + i * HOUR) throw new Error(`Invalid forecast row ${i}`);
+  }
+  // Only a contiguous, correctly timed null tail is outside the model horizon.
+  while (rows.length && rows.at(-1).pm2_5 === null && rows.at(-1).pm10 === null) {
+    rows.pop();
+  }
+  return { requested, returned: { latitude, longitude }, rows };
+}
+
+export function normalize(response, fetchedAt, second, previous) {
   return validateSnapshot({
-    version: 1,
+    version: 2,
     fetchedAt,
-    requested: patna,
-    returned: { latitude, longitude },
+    ...model(response, patna),
+    bihta: model(second, bihta),
     domain,
     sources,
     timezone: 'GMT',
     units,
-    rows: hourly.time.map((time, i) => ({ time, pm2_5: hourly.pm2_5[i], pm10: hourly.pm10[i] })),
   }, previous);
 }
