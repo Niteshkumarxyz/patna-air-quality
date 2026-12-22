@@ -42,6 +42,28 @@ periods. Wait before retrying. A station sub-index needs 16 valid hours in
 24, independently per pollutant. CAMS requires 24 for both. See the
 [method](../README.md#how-the-estimate-works).
 
+## Hourly request budget
+
+Station readings update hourly. Scheduling 24 runs a day gives another
+opportunity to refresh an hour after a missed run. With the old six-hour
+schedule, the missed 06:17 UTC run on 22 December left the download 11 hours
+old. Neither the schedule nor a successful download guarantees new readings.
+
+- [OpenAQ](https://docs.openaq.org/using-the-api/rate-limits) allows 60
+  requests per minute and 2,000 per hour. A full run uses 11 + 6 = 17,
+  at most 17 in one minute, 17 per scheduled hour and 408 per day.
+- [Open-Meteo](https://open-meteo.com/en/terms) allows fewer than 600 calls
+  per minute, 5,000 per hour and 10,000 per day. Two grid points mean two
+  HTTP requests per run and 48 per day. [Long windows count as multiple
+  calls](https://open-meteo.com/en/pricing). For two variables over 16 + 7
+  days, budget 23 / 14 rounded up to two calls per request. That gives at
+  most four calls in one minute, four per scheduled hour, 96 per day and
+  2,976 in 31 days against the 300,000 monthly limit.
+
+These figures assume evenly spaced scheduled runs. Delayed runs, pushes,
+manual checks and other users of the same quota add to peak usage.
+Page views use only the saved JSON and cost no provider requests.
+
 ## Refresh a local copy
 
 1. Check the computer's date and time. Keep a copy of any unsaved work and note
@@ -137,8 +159,8 @@ the actual download date and any warnings.
    **GitHub Actions** as the source. See [GitHub's Pages workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 2. Run `node --test` before pushing changes to `main`. Each push to `main`,
    manual run on `main` and scheduled run starts [Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml).
-   The schedule (`17 */6 * * *`) targets 00:17, 06:17, 12:17 and 18:17 UTC
-   (05:47, 11:47, 17:47 and 23:47 IST). Keep `main` as the default branch.
+   The schedule (`17 * * * *`) targets minute 17 of every UTC hour
+   (minute 47 in IST). Keep `main` as the default branch.
    Selecting another branch for a manual run skips deployment.
 3. Check both jobs in the [workflow](../.github/workflows/pages.yml). The
    test job runs `node --test` on Node 24. After it passes, the deploy job

@@ -25,9 +25,9 @@ const jobs = block(lines, 'jobs:');
 const checks = block(jobs, 'test:');
 const deploy = block(jobs, 'deploy:');
 
-test('Pages runs on main pushes, dispatch and a six-hour schedule with no default grants', () => {
+test('Pages runs on main pushes, dispatch and an hourly schedule with no default grants', () => {
   assert.deepEqual(block(lines, 'on:'), [
-    'push:', '  branches: [main]', 'workflow_dispatch:', 'schedule:', "  - cron: '17 */6 * * *'",
+    'push:', '  branches: [main]', 'workflow_dispatch:', 'schedule:', "  - cron: '17 * * * *'",
   ]);
   assert.deepEqual(block(lines, 'concurrency:'), ['group: pages', 'cancel-in-progress: false']);
   assert.deepEqual(jobs.filter(line => !line.startsWith(' ')), ['test:', 'deploy:']);

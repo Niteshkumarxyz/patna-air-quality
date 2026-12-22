@@ -9,7 +9,7 @@
 Choose one of 12 places in Patna, Bihar. Compare the last 15 complete days,
 inspect individual hours and see the next 4-5 days of model estimates.
 The English and हिन्दी views use Indian Standard Time (IST). The live site
-refreshes every six hours. Check the download time and warnings.
+is scheduled to refresh hourly. Check the download time and warnings.
 
 **All AQI values are PM-only estimates.** The dashboard uses CPCB station
 measurements via OpenAQ where available. Forecasts and clearly labelled
@@ -65,7 +65,8 @@ success. See [operations](docs/OPERATIONS.md) for validation and recovery.
 ## Publishing
 
 [Publish dashboard](https://github.com/Niteshkumarxyz/patna-air-quality/actions/workflows/pages.yml)
-runs on pushes to `main`, manual runs and a six-hour schedule (`17 */6 * * *` UTC).
+runs on pushes to `main`, manual runs and an hourly schedule (`17 * * * *` UTC).
+GitHub can delay or skip runs. See the [request budget](docs/OPERATIONS.md#hourly-request-budget).
 After the Node 24 tests pass, the runner downloads fresh Patna data, validates
 the saved file and checks the AQI calculations before publishing only `site/`
 from `main`. A failed model download or validation stops publication. A station outage
